@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Apache Kafka — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Apache Kafka — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses Apache Kafka (Confluent 7.6.1, KRaft mode) as the event-streaming backbone for asynchronous inter-service communication. Topics include <code>order.created</code>, <code>payment.processed</code>, and <code>order.status.updated</code>. Avro + Confluent Schema Registry is used for serialization, and Spring&#39;s <code>@RetryableTopic</code> handles retry/DLT flows.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is Apache Kafka and how does it differ from a traditional message queue? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Apache Kafka is a distributed, append-only event log. Unlike a traditional message queue (RabbitMQ, ActiveMQ) where a message is removed once consumed, Kafka retains messages on disk for a configurable retention period. Multiple independent consumers can read the same messages at different offsets.</p>
+<p>Key differences:</p>
+<ul>
+<li><strong>Persistence</strong>: Kafka stores messages regardless of consumption; queues delete after acknowledgment.</li>
+<li><strong>Multiple consumers</strong>: Kafka supports independent consumer groups, each with their own offset. Queues deliver each message to one consumer only.</li>
+<li><strong>Ordering</strong>: Kafka guarantees ordering within a partition. Queues typically offer FIFO but not strict partition-level ordering.</li>
+<li><strong>Throughput</strong>: Kafka is designed for millions of messages per second using sequential disk I/O and batching.</li>
+</ul>
+<p><strong>Real use case in this system</strong>: The <code>order.created</code> topic is consumed independently by <code>payment-processors</code> and <code>notification-processors</code>. Both groups receive every event without interfering with each other.</p>
+<hr>
+<h2>Q2 — What are topics, partitions, and offsets? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<ul>
+<li><strong>Topic</strong>: A named category/stream of messages (e.g., <code>order.created</code>). Think of it as a database table.</li>
+<li><strong>Partition</strong>: A topic is split into N ordered, immutable sub-logs. Each partition is stored independently and can be hosted on a different broker. This enables horizontal scalability.</li>
+<li><strong>Offset</strong>: A monotonically increasing integer assigned to each message within a partition. Each consumer group tracks its own committed offset per partition, enabling independent replay and resume-on-restart.</li>
+</ul>
+<pre><code>order.created (3 partitions):
+  Partition 0: [offset-0, offset-1, offset-2, ...]
+  Partition 1: [offset-0, offset-1, ...]
+  Partition 2: [offset-0, ...]
+</code></pre>
+<p><strong>Real use case</strong>: In this system <code>order.created</code> has 3 partitions. Orders are keyed by <code>orderId</code>, so all events for the same order always land in the same partition, guaranteeing per-order processing order.</p>
+<hr>
+<h2>Q3 — What is a consumer group and how does partition assignment work? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A consumer group is a logical grouping of consumers that share the work of consuming a topic. Kafka assigns each partition to exactly one consumer within a group, ensuring each message is processed once per group.</p>
+<p>Rules:</p>
+<ul>
+<li>If consumers &lt; partitions: some consumers handle multiple partitions.</li>
+<li>If consumers = partitions: 1:1 assignment.</li>
+<li>If consumers &gt; partitions: extra consumers are idle (no partition assigned).</li>
+</ul>
+<p>When a consumer joins or leaves, Kafka triggers a <strong>rebalance</strong> to redistribute partitions.</p>
+<p><strong>Real use case</strong>: <code>payment-processors</code> group has consumers equal to the 3 partitions of <code>order.created</code>. Each consumer handles one partition. If a payment-service pod crashes, Kafka rebalances and the remaining consumers absorb its partition.</p>
+<hr>
+<h2>Q4 — What is <code>auto.offset.reset</code> and when would you use <code>earliest</code> vs <code>latest</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>auto.offset.reset</code> determines where a new consumer group (no committed offset yet) starts reading:</p>
+<ul>
+<li><strong><code>earliest</code></strong>: Read from the very beginning of the topic (offset 0 of each partition).</li>
+<li><strong><code>latest</code></strong>: Skip all existing messages; start reading only new ones produced after the consumer starts.</li>
+</ul>
+<p><strong>When to use each</strong>:</p>
+<ul>
+<li><code>earliest</code>: Testing, data reprocessing, event sourcing catch-up. Used in this system for local dev so new service pods can process all historic events.</li>
+<li><code>latest</code>: Production consumers that should only handle live traffic and not backfill historical data (e.g., live dashboards).</li>
+</ul>
+<hr>
+<h2>Q5 — Explain the <code>@KafkaListener</code> annotation and how it works in Spring. <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@KafkaListener</code> marks a method as a Kafka message handler. Spring&#39;s <code>KafkaListenerContainerFactory</code> creates a <code>MessageListenerContainer</code> that manages the consumer loop, offset commit, and thread management.</p>
+<pre><code class="language-java">@KafkaListener(
+    topics = &quot;order.created&quot;,
+    groupId = &quot;payment-processors&quot;,
+    containerFactory = &quot;kafkaListenerContainerFactory&quot;
+)
+public void handleOrder(OrderCreatedEvent event) { ... }
+</code></pre>
+<p>Key behaviors:</p>
+<ul>
+<li>Deserialization happens via configured <code>Deserializer</code> (Avro in this system).</li>
+<li>By default, offsets are committed after the method returns successfully (at-least-once delivery).</li>
+<li>Exceptions propagate to the configured <code>ErrorHandler</code> (or <code>@RetryableTopic</code> if configured).</li>
+</ul>
+<hr>
+<h2>Q6 — What is Avro and why use it instead of JSON for Kafka messages? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Apache Avro is a binary serialization format with a schema defined in JSON. Compared to JSON:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Avro</th>
+<th>JSON</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Size</td>
+<td>Compact binary (~5-10× smaller)</td>
+<td>Verbose text</td>
+</tr>
+<tr>
+<td>Schema enforcement</td>
+<td>Required at produce/consume</td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>Evolution</td>
+<td>Supports backward/forward compatibility</td>
+<td>No built-in rules</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Fast binary encode/decode</td>
+<td>Slower text parse</td>
+</tr>
+</tbody></table>
+<p><strong>Schema Registry integration</strong>: Avro schemas are registered with Confluent Schema Registry. Only the schema ID (4 bytes) is sent in the message payload. Consumers fetch the schema by ID to deserialize.</p>
+<p><strong>Real use case</strong>: This system uses Avro for <code>OrderCreatedEvent</code>, <code>PaymentProcessedEvent</code>, and <code>OrderStatusUpdatedEvent</code>. Schema Registry prevents a producer from publishing a breaking schema change.</p>
+<hr>
+<h2>Q7 — What is the Confluent Schema Registry and how does it prevent breaking changes? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Schema Registry is a centralized service that stores and versions Avro (or Protobuf/JSON Schema) schemas. Producers register a schema before publishing; consumers retrieve schemas by ID.</p>
+<p>Compatibility levels (configured per subject):</p>
+<ul>
+<li><strong>BACKWARD</strong>: New schema can read data written by the previous schema (consumers can upgrade first).</li>
+<li><strong>FORWARD</strong>: Previous schema can read data written by the new schema (producers can upgrade first).</li>
+<li><strong>FULL</strong>: Both directions.</li>
+</ul>
+<p>If a proposed schema violates the compatibility rule (e.g., removing a required field), the Registry rejects it and the producer fails to start — preventing runtime deserialization errors.</p>
+<hr>
+<h2>Q8 — What is <code>@RetryableTopic</code> and how does Spring implement retry logic with it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@RetryableTopic</code> is a Spring Kafka annotation that configures non-blocking retry using separate retry topics instead of blocking the main consumer thread.</p>
+<pre><code class="language-java">@RetryableTopic(
+    attempts = &quot;4&quot;,
+    backoff = @Backoff(delay = 1000, multiplier = 2.0),
+    dltTopicSuffix = &quot;.DLT&quot;
+)
+@KafkaListener(topics = &quot;order.created&quot;, groupId = &quot;payment-processors&quot;)
+public void processPayment(OrderCreatedEvent event) { ... }
+</code></pre>
+<p>Spring auto-creates <code>order.created-retry-0</code>, <code>order.created-retry-1</code>, <code>order.created-retry-2</code>, and <code>order.created.DLT</code>. On exception, the message is forwarded to the next retry topic with a header indicating the delay. After all attempts are exhausted, the message lands in the DLT.</p>
+<p><strong>Advantage over blocking retry</strong>: The main consumer continues processing other messages while retries are scheduled, preventing a single bad message from stalling the entire partition.</p>
+<hr>
+<h2>Q9 — What is a Dead Letter Topic (DLT) and how should it be handled in production? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A DLT receives messages that failed all retry attempts. It serves as a &quot;poison pill parking lot&quot; that preserves failed events for investigation and reprocessing.</p>
+<p><strong>Production handling strategy</strong>:</p>
+<ol>
+<li><strong>Monitor</strong>: Alert on DLT consumer-group lag &gt; 0 (PagerDuty/Datadog).</li>
+<li><strong>@DltHandler</strong>: Annotate a method to process DLT messages — log structured context (orderId, error type, attempt count, headers).</li>
+<li><strong>Manual replay</strong>: After fixing the root cause, re-publish DLT messages back to the main topic.</li>
+<li><strong>Automatic replay (optional)</strong>: A scheduled job re-publishes DLT messages after a cooldown period.</li>
+</ol>
+<pre><code class="language-java">@DltHandler
+public void handleDlt(OrderCreatedEvent event, @Header KafkaHeaders.RECEIVED_TOPIC String topic) {
+    log.error(&quot;DLT received: orderId={}, topic={}&quot;, event.getOrderId(), topic);
+    // persist to dead_letters table for ops dashboard
+}
+</code></pre>
+<p><strong>This system</strong>: <code>order.created.DLT</code> has 3 partitions. The <code>@DltHandler</code> logs the failure; ops teams can replay via the admin endpoint.</p>
+<hr>
+<h2>Q10 — What is the Transactional Outbox Pattern and why is it needed? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Transactional Outbox solves the dual-write problem: you cannot atomically write to both a database and Kafka in a single transaction (they are different systems).</p>
+<p><strong>Problem</strong>: <code>order-service</code> creates an order in PostgreSQL and publishes to Kafka. If the app crashes after the DB commit but before the Kafka publish, the order exists but no event is sent — downstream services never know.</p>
+<p><strong>Solution</strong>: Write the event to an <code>outbox</code> table in the same DB transaction as the order. A separate <code>OutboxPublisher</code> polls the outbox, publishes to Kafka, then marks the row as sent.</p>
+<pre><code>BEGIN TRANSACTION
+  INSERT INTO orders (...)
+  INSERT INTO outbox (event_type, payload, published=false)
+COMMIT
+
+-- Separate thread:
+SELECT * FROM outbox WHERE published = false
+  → KafkaTemplate.send(...)
+  → UPDATE outbox SET published = true WHERE id = ?
+</code></pre>
+<p><strong>Guarantees</strong>: At-least-once delivery (idempotent consumers needed). The order and event are always consistent.</p>
+<p><strong>This system</strong>: <code>order-service</code> implements this with <code>OutboxPublisher</code> polling every 100 ms.</p>
+<hr>
+<h2>Q11 — Explain Kafka&#39;s delivery semantics: at-most-once, at-least-once, exactly-once. <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Semantic</th>
+<th>Description</th>
+<th>Config</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>At-most-once</td>
+<td>Commit offset before processing</td>
+<td><code>enable.auto.commit=true</code>, early commit</td>
+<td>Message loss on consumer crash</td>
+</tr>
+<tr>
+<td>At-least-once</td>
+<td>Commit after processing</td>
+<td>Manual commit after handler returns</td>
+<td>Duplicate processing on crash</td>
+</tr>
+<tr>
+<td>Exactly-once</td>
+<td>Idempotent producer + transactions</td>
+<td><code>enable.idempotence=true</code>, <code>isolation.level=read_committed</code></td>
+<td>Higher latency, complexity</td>
+</tr>
+</tbody></table>
+<p><strong>At-least-once + idempotent consumers</strong> is the pragmatic choice for most systems. This system uses it: <code>@RetryableTopic</code> may redeliver the same event, so payment-service checks if an order payment already exists before processing.</p>
+<p><strong>Exactly-once</strong> is appropriate for financial ledgers or inventory deductions where duplicates are unacceptable and the overhead is justified.</p>
+<hr>
+<h2>Q12 — How does Kafka KRaft mode differ from ZooKeeper-based Kafka? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+KRaft (Kafka Raft) replaces ZooKeeper as the metadata store in Kafka 3.x+. The cluster elects a <strong>Controller Quorum</strong> using the Raft consensus algorithm, and metadata is stored in an internal <code>__cluster_metadata</code> topic.</p>
+<p><strong>Benefits of KRaft</strong>:</p>
+<ul>
+<li>Eliminates ZooKeeper operational overhead (separate JVM cluster to maintain).</li>
+<li>Faster metadata propagation (metadata stored in Kafka itself).</li>
+<li>Single system to monitor, secure, and scale.</li>
+<li>Supports larger clusters (ZK had practical limits ~tens of thousands of partitions; KRaft supports millions).</li>
+<li>Simplifies Docker/Kubernetes deployments (one container type instead of two).</li>
+</ul>
+<p><strong>This system</strong>: Uses KRaft mode (<code>docker-compose.yml</code> runs Kafka with <code>KAFKA_KRAFT_MODE=true</code>, no ZooKeeper container).</p>
+<hr>
+<h2>Q13 — What is consumer lag and how do you monitor and alert on it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Consumer lag is the difference between the latest produced offset and the last committed consumer offset for a partition:</p>
+<pre><code>lag = latest_offset - committed_offset
+</code></pre>
+<p>High lag means consumers are falling behind producers — events are queuing up.</p>
+<p><strong>Monitoring</strong>:</p>
+<ul>
+<li><code>kafka-consumer-groups.sh --describe</code> (CLI)</li>
+<li>JMX metrics: <code>kafka.consumer:type=consumer-fetch-manager-metrics,attribute=records-lag-max</code></li>
+<li>Kafka Exporter + Prometheus + Grafana (common production setup)</li>
+</ul>
+<p><strong>Alerting thresholds</strong> (example):</p>
+<ul>
+<li>Warning: lag &gt; 1,000 for more than 2 minutes</li>
+<li>Critical: lag &gt; 10,000 or lag growing at &gt; 500/min</li>
+</ul>
+<p><strong>Remediation</strong>:</p>
+<ul>
+<li>Add more consumers (up to partition count)</li>
+<li>Increase consumer processing throughput (tune <code>max.poll.records</code>, optimize DB calls)</li>
+<li>Investigate DLT — stuck DLT processing can block main topic commits</li>
+</ul>
+<hr>
+<h2>Q14 — How does Kafka guarantee ordering and what are its limitations? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Kafka guarantees <strong>ordering within a partition</strong>. Messages with the same key always go to the same partition (via key hash % partition count). A single consumer per partition in a consumer group processes them in order.</p>
+<p><strong>Limitations</strong>:</p>
+<ul>
+<li><strong>Cross-partition ordering</strong>: No guarantee. If an order has events in partition 0 and partition 1, they may be processed out of sequence (shouldn&#39;t happen with key-based routing, but edge cases exist on partition count change).</li>
+<li><strong>Rebalance window</strong>: During consumer rebalance, the previous consumer may not have committed its last offset. The new consumer re-processes from the last commit — potential duplicates.</li>
+<li><strong>Repartitioning</strong>: Increasing partition count breaks key-to-partition mapping for existing keys until all messages are consumed. Plan partition count upfront.</li>
+</ul>
+<hr>
+<h2>Q15 — What are idempotent producers and when are they important? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+An idempotent producer ensures that retrying a failed <code>send()</code> does not result in duplicate messages in Kafka. Each producer is assigned a <strong>Producer ID (PID)</strong>, and each message gets a <strong>sequence number</strong>. Kafka brokers track PID+sequence and deduplicate retried messages.</p>
+<p><strong>Enable</strong>: <code>enable.idempotence=true</code> (default in Kafka 3+).</p>
+<p><strong>When important</strong>:</p>
+<ul>
+<li>Network blips where the broker receives a message but the ACK is lost, causing the producer to retry.</li>
+<li>Combined with <code>acks=all</code> and <code>retries=Integer.MAX_VALUE</code> for strongest durability.</li>
+</ul>
+<p><strong>Transactional producers</strong>: Extend idempotency across partitions and topics — required for exactly-once semantics.</p>
+<hr>
+<h2>Q16 — Explain <code>acks</code> configuration and its impact on durability vs. throughput. <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>acks</code></th>
+<th>Meaning</th>
+<th>Durability</th>
+<th>Throughput</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0</code></td>
+<td>Fire and forget — no ACK waited</td>
+<td>Lowest</td>
+<td>Highest</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>Leader ACK only</td>
+<td>Medium</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td><code>all</code> (<code>-1</code>)</td>
+<td>All in-sync replicas (ISR) ACK</td>
+<td>Highest</td>
+<td>Lowest</td>
+</tr>
+</tbody></table>
+<p><strong><code>acks=all</code></strong> combined with <code>min.insync.replicas=2</code> ensures that at least 2 replicas have the message before the producer gets success. If the leader crashes before replication, the message isn&#39;t lost.</p>
+<p><strong>This system</strong>: Order events use <code>acks=all</code> (configured via Spring <code>spring.kafka.producer.acks=all</code>) because losing an order event is unacceptable. Payment notifications can tolerate <code>acks=1</code>.</p>
+<hr>
+<h2>Q17 — What is a Kafka compacted topic and when would you use one? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A compacted topic retains only the <strong>latest value for each key</strong>, removing older versions during log compaction. It behaves like a changelog or snapshot store rather than an event log.</p>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li><strong>CDC (Change Data Capture)</strong>: Latest state of a database row keyed by primary key.</li>
+<li><strong>Configuration store</strong>: Downstream services subscribe to get current configuration.</li>
+<li><strong>Materialized views</strong>: Reconstruct current state without replaying entire history.</li>
+</ul>
+<p><strong>How compaction works</strong>: A background thread (log cleaner) periodically scans log segments, keeps the latest record per key, and discards older ones. Tombstones (null value) signal deletion.</p>
+<p><strong>This system</strong>: Does not use compacted topics currently, but <code>product.catalog.updated</code> would be a candidate — consumers need the latest product state, not full history.</p>
+<hr>
+<h2>Q18 — How do you handle schema evolution in Avro without breaking consumers? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Schema Registry enforces compatibility rules. For <strong>backward compatibility</strong> (consumers can read new schema with the old one):</p>
+<ul>
+<li><strong>Safe</strong>: Adding optional fields with defaults.</li>
+<li><strong>Safe</strong>: Removing optional fields.</li>
+<li><strong>Unsafe</strong>: Removing required fields, renaming fields, changing types.</li>
+</ul>
+<p><strong>Evolution example</strong>:</p>
+<pre><code class="language-json">// V1
+{&quot;name&quot;: &quot;OrderCreatedEvent&quot;, &quot;fields&quot;: [{&quot;name&quot;: &quot;orderId&quot;, &quot;type&quot;: &quot;string&quot;}]}
+
+// V2 — backward compatible (new optional field with default)
+{&quot;name&quot;: &quot;OrderCreatedEvent&quot;, &quot;fields&quot;: [
+  {&quot;name&quot;: &quot;orderId&quot;, &quot;type&quot;: &quot;string&quot;},
+  {&quot;name&quot;: &quot;priority&quot;, &quot;type&quot;: [&quot;null&quot;, &quot;string&quot;], &quot;default&quot;: null}
+]}
+</code></pre>
+<p><strong>Rolling upgrade strategy</strong>:</p>
+<ol>
+<li>Register V2 schema.</li>
+<li>Deploy consumers first (they handle V1 messages with default for missing field).</li>
+<li>Deploy producers (publish V2).</li>
+</ol>
+<p><strong>This system</strong>: Deploy order-service consumers before order-service producers when adding new event fields.</p>
+<hr>
+<h2>Q19 — What is the difference between <code>poll()</code> timeout and <code>max.poll.interval.ms</code>? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<ul>
+<li><strong><code>poll()</code> timeout</strong>: The duration <code>poll()</code> blocks waiting for records. If records are available immediately, it returns sooner. Set it to a value that balances responsiveness and CPU.</li>
+<li><strong><code>max.poll.interval.ms</code></strong>: The maximum time between consecutive <code>poll()</code> calls. If a consumer doesn&#39;t call <code>poll()</code> within this window (e.g., processing takes too long), the broker considers it dead and triggers a rebalance.</li>
+</ul>
+<p><strong>Common mistake</strong>: Setting <code>max.poll.records</code> high and having slow message processing. The consumer processes 500 records but takes 6 minutes, exceeding <code>max.poll.interval.ms=300000</code> (5 min default) → rebalance → duplicate processing.</p>
+<p><strong>Fix</strong>: Reduce <code>max.poll.records</code>, increase <code>max.poll.interval.ms</code> accordingly, or process records asynchronously (with care around offset commit ordering).</p>
+<hr>
+<h2>Q20 — How does partition rebalance work with the cooperative sticky assignor? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The default <strong>Eager Assignor</strong> (Range/RoundRobin) triggers a &quot;stop-the-world&quot; rebalance: all consumers revoke ALL their partitions, then re-assign. This causes processing gaps.</p>
+<p>The <strong>Cooperative Sticky Assignor</strong> (available since Kafka 2.4) implements incremental rebalancing:</p>
+<ol>
+<li>Consumers propose their current assignments.</li>
+<li>The Group Coordinator identifies partitions that need to move.</li>
+<li>Only those partitions are revoked and reassigned; other partitions continue processing.</li>
+</ol>
+<p><strong>Benefits</strong>: No processing pause for partitions that don&#39;t move. Reduces consumer lag spike on rebalance.</p>
+<p><strong>Configure</strong>: <code>partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStickyAssignor</code></p>
+<hr>
+<h2>Q21 — How would you implement exactly-once processing end-to-end? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Full exactly-once requires coordination at three layers:</p>
+<ol>
+<li><strong>Idempotent producer</strong> (<code>enable.idempotence=true</code>): Deduplicates retried produce calls within a session.</li>
+<li><strong>Transactional producer</strong>: Groups multiple sends into an atomic unit.</li>
+<li><strong>Consumer isolation</strong> (<code>isolation.level=read_committed</code>): Consumers only see committed transactional messages, not in-flight or aborted ones.</li>
+</ol>
+<pre><code class="language-java">producer.initTransactions();
+producer.beginTransaction();
+try {
+    producer.send(record1);
+    producer.send(record2);
+    producer.sendOffsetsToTransaction(offsets, consumerGroupMetadata);
+    producer.commitTransaction();
+} catch (Exception e) {
+    producer.abortTransaction();
+}
+</code></pre>
+<p><strong>Trade-offs</strong>: ~10-20% throughput reduction. Only appropriate for financial or inventory systems where duplicates are catastrophic. Most systems accept at-least-once + idempotent consumers.</p>
+<hr>
+<h2>Q22 — What is the role of <code>min.insync.replicas</code> and how does it interact with <code>acks=all</code>? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>min.insync.replicas</code> (broker/topic config) defines the minimum number of replicas that must acknowledge a write for it to succeed when <code>acks=all</code>.</p>
+<p><strong>Formula</strong>: <code>replication.factor &gt;= min.insync.replicas + 1</code> (leave room for one broker to be offline).</p>
+<p><strong>Example</strong> (replication.factor=3, min.insync.replicas=2):</p>
+<ul>
+<li>Broker 1 (leader) + Broker 2 (ISR) = 2 replicas acknowledge → write succeeds.</li>
+<li>Broker 1 (leader) only → write fails with <code>NotEnoughReplicasException</code>.</li>
+</ul>
+<p><strong>Meaning</strong>: With this config, you can lose 1 broker and still write. You cannot lose 2 brokers simultaneously.</p>
+<p><strong>This system</strong>: Using default single-node Kafka in Docker for dev/test. Production would use <code>replication.factor=3</code>, <code>min.insync.replicas=2</code>.</p>
+<hr>
+<h2>Q23 — How would you debug a consumer that is not receiving messages? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Systematic debugging steps:</p>
+<ol>
+<li><strong>Check consumer group status</strong>: <code>kafka-consumer-groups.sh --describe --group payment-processors</code> — verify members and assigned partitions.</li>
+<li><strong>Check lag</strong>: Is lag 0 (caught up) or growing?</li>
+<li><strong>Check topic existence</strong>: <code>kafka-topics.sh --list</code> — verify topic name (typo in config?).</li>
+<li><strong>Check <code>auto.offset.reset</code></strong>: Is it <code>latest</code> and the consumer started before messages were produced?</li>
+<li><strong>Check deserializer</strong>: Deserialization errors cause the consumer to log and skip (or throw, depending on error handler).</li>
+<li><strong>Check Spring logs</strong>: Enable <code>logging.level.org.springframework.kafka=DEBUG</code>.</li>
+<li><strong>Produce a test message manually</strong>: <code>kafka-console-producer.sh</code> → see if consumer receives it.</li>
+<li><strong>Check ACL</strong>: Is the consumer authorized to read the topic (in secured clusters)?</li>
+</ol>
+<hr>
+<h2>Q24 — What is the difference between <code>commitSync</code> and <code>commitAsync</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<ul>
+<li><strong><code>commitSync()</code></strong>: Blocks until the broker acknowledges the offset commit. Retries on failure. Guarantees the commit succeeded before returning — safe but adds latency.</li>
+<li><strong><code>commitAsync()</code></strong>: Non-blocking. Fires the commit and returns immediately with a callback for success/failure. Higher throughput but riskier on shutdown.</li>
+</ul>
+<p><strong>Best practice</strong>: Use <code>commitAsync()</code> during normal processing for throughput, and <code>commitSync()</code> in the finally block on shutdown to ensure the last batch is committed.</p>
+<p><strong>Spring default</strong>: <code>AckMode.BATCH</code> — commits offsets after each poll batch returns. This is a form of async commit optimized for throughput.</p>
+<hr>
+<h2>Q25 — How do you test Kafka consumers and producers in unit/integration tests? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<strong>Unit tests</strong> (no broker needed):</p>
+<ul>
+<li>Use <code>MockProducer</code> and <code>MockConsumer</code> from <code>kafka-clients</code>.</li>
+<li>Test message handling logic directly by invoking the listener method with a mock payload.</li>
+</ul>
+<p><strong>Integration tests</strong> (with Testcontainers):</p>
+<pre><code class="language-java">@Testcontainers
+class OrderEventConsumerTest {
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;));
+
+    @Test
+    void shouldProcessOrderCreated() {
+        // produce test message → await consumer invocation → assert side effects
+    }
+}
+</code></pre>
+<p><strong>This system</strong>: Uses <code>@EmbeddedKafka</code> (Spring) for per-service tests and <code>DockerComposeContainer</code> for full E2E tests. <code>KafkaTestUtils</code> provides <code>getSingleRecord()</code> helper.</p>
+<hr>
+<h2>Q26 — What is a Kafka Streams application and how does it differ from a consumer group? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Kafka Streams is a library for stateful, exactly-once stream processing within a JVM application:</p>
+<ul>
+<li><strong>Joins, aggregations, windowing</strong> across multiple topics.</li>
+<li>Maintains local <strong>state stores</strong> (RocksDB) backed by changelog topics.</li>
+<li>Fault-tolerant: state can be rebuilt from changelog on restart.</li>
+<li><strong>No separate cluster</strong>: runs inside your application.</li>
+</ul>
+<p><strong>vs. Consumer group</strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Consumer Group</th>
+<th>Kafka Streams</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Processing</td>
+<td>Stateless per-message</td>
+<td>Stateful (joins, windows)</td>
+</tr>
+<tr>
+<td>State</td>
+<td>External (DB)</td>
+<td>Local state store + changelog</td>
+</tr>
+<tr>
+<td>Exactly-once</td>
+<td>Complex to achieve</td>
+<td>Built-in with <code>processing.guarantee=exactly_once_v2</code></td>
+</tr>
+<tr>
+<td>Complexity</td>
+<td>Low</td>
+<td>Higher</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Does not use Kafka Streams. Payment and notification services use simple consumer groups because they don&#39;t require stateful aggregation. Streams would be appropriate for &quot;calculate total order value per customer per hour&quot; analytics.</p>
+<hr>
+<h2>Q27 — How does Kafka handle backpressure? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Kafka does not have built-in backpressure signaling from consumer to producer. Instead, backpressure is managed through:</p>
+<ol>
+<li><strong>Consumer lag accumulation</strong>: Messages queue up in the topic. Producers write at their rate; consumers read at their rate. The gap (lag) absorbs the burst.</li>
+<li><strong>Producer blocking</strong>: If the producer&#39;s internal buffer (<code>buffer.memory</code>) fills up, <code>send()</code> blocks for <code>max.block.ms</code> before throwing an exception.</li>
+<li><strong>Application-level throttling</strong>: Rate limit producers based on consumer lag metrics (adaptive rate limiting).</li>
+<li><strong>Spring reactive WebFlux</strong>: In this system&#39;s API Gateway, reactive backpressure via Project Reactor <code>Flux.limitRate()</code> can throttle upstream requests.</li>
+</ol>
+<p><strong>This system</strong>: The <code>order.created</code> topic acts as a buffer. If payment-service is slow (DB contention during sales peak), lag grows in the topic. No messages are lost; they process when capacity is available.</p>
+<hr>
+<h2>Q28 — Explain Kafka&#39;s log segment structure and how retention works. <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Each partition is stored as a series of <strong>log segments</strong> on disk:</p>
+<pre><code>order.created-0/
+  00000000000000000000.log     ← message data
+  00000000000000000000.index   ← offset → byte position index
+  00000000000000000000.timeindex ← timestamp → offset index
+  00000000000001000000.log     ← next segment (after roll)
+</code></pre>
+<p>A new segment is created when the active segment reaches <code>log.segment.bytes</code> (default 1 GB) or <code>log.roll.ms</code> (default 7 days).</p>
+<p><strong>Retention modes</strong>:</p>
+<ul>
+<li><strong>Time-based</strong> (<code>log.retention.hours=168</code>): Delete segments older than N hours.</li>
+<li><strong>Size-based</strong> (<code>log.retention.bytes</code>): Delete oldest segments when total partition size exceeds limit.</li>
+<li><strong>Compaction</strong> (per-topic): Retain only latest value per key (described in Q17).</li>
+</ul>
+<p><strong>This system</strong>: Default 7-day retention. Sufficient for retry/DLT scenarios. A payment DLT message is never older than days before ops investigates.</p>
+<hr>
+<h2>Q29 — How would you increase Kafka throughput for a high-volume producer? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Key producer throughput tunings:</p>
+<table>
+<thead>
+<tr>
+<th>Config</th>
+<th>Default</th>
+<th>High-throughput Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>batch.size</code></td>
+<td>16 KB</td>
+<td>65536 (64 KB) or higher</td>
+</tr>
+<tr>
+<td><code>linger.ms</code></td>
+<td>0</td>
+<td>10-50 ms</td>
+</tr>
+<tr>
+<td><code>compression.type</code></td>
+<td>none</td>
+<td><code>lz4</code> or <code>snappy</code></td>
+</tr>
+<tr>
+<td><code>buffer.memory</code></td>
+<td>32 MB</td>
+<td>128 MB+</td>
+</tr>
+<tr>
+<td><code>acks</code></td>
+<td><code>all</code></td>
+<td><code>1</code> (if durability trade-off acceptable)</td>
+</tr>
+</tbody></table>
+<p><code>linger.ms &gt; 0</code> causes the producer to wait briefly before sending, allowing more messages to batch together. Combined with larger <code>batch.size</code>, this dramatically increases throughput at a small latency cost.</p>
+<p><strong>Consumer throughput</strong>:</p>
+<ul>
+<li>Increase <code>fetch.min.bytes</code> and <code>fetch.max.wait.ms</code> to reduce fetch round-trips.</li>
+<li>Increase <code>max.poll.records</code>.</li>
+<li>Scale consumers up to partition count.</li>
+</ul>
+<hr>
+<h2>Q30 — How would you design a multi-tenant Kafka setup where tenant data must be isolated? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Three main strategies:</p>
+<p><strong>1. Topic-per-tenant</strong>:</p>
+<ul>
+<li>Topic naming: <code>tenantA.order.created</code>, <code>tenantB.order.created</code></li>
+<li>Full isolation, simple ACLs.</li>
+<li>Scaling problem: 1,000 tenants × 10 topics = 10,000 topics → ZooKeeper/KRaft overhead.</li>
+</ul>
+<p><strong>2. Partition-per-tenant</strong>:</p>
+<ul>
+<li>Single topic with partition key = tenantId.</li>
+<li>Consumers filter by tenant header.</li>
+<li>Limited to partition count tenants; no ACL isolation.</li>
+</ul>
+<p><strong>3. Kafka cluster-per-tenant</strong> (dedicated cluster):</p>
+<ul>
+<li>Full isolation: storage, throughput, security.</li>
+<li>Highest cost and operational burden.</li>
+<li>Required for strict data residency compliance (GDPR, HIPAA).</li>
+</ul>
+<p><strong>Recommended (SaaS)</strong>:</p>
+<ul>
+<li>Small/medium tenants: shared topics with tenant key routing + ACL filtering.</li>
+<li>Large/enterprise tenants: dedicated topics or clusters.</li>
+<li>Use Kafka&#39;s built-in ACLs (<code>kafka-acls.sh</code>) to restrict consumer group access per topic.</li>
+</ul>
+<p><strong>This system</strong>: Single-tenant. No isolation needed. Would use topic-per-tenant if extended to multi-tenant SaaS.</p>
+<hr>
+<h2>Q31 — What is Kafka Connect and when would you use it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Kafka Connect is a framework for streaming data <strong>between Kafka and external systems</strong> (databases, object stores, search engines, etc.) using reusable connectors — without writing custom producer/consumer code.</p>
+<p>Two connector types:</p>
+<ul>
+<li><strong>Source connector</strong>: Reads from an external system → publishes to Kafka topic (e.g., Debezium reads PostgreSQL WAL → <code>order.events</code> topic).</li>
+<li><strong>Sink connector</strong>: Reads from Kafka topic → writes to external system (e.g., Elasticsearch Sink Connector → search index).</li>
+</ul>
+<pre><code class="language-json">// Example: Debezium PostgreSQL source connector config
+{
+  &quot;name&quot;: &quot;orders-cdc-connector&quot;,
+  &quot;config&quot;: {
+    &quot;connector.class&quot;: &quot;io.debezium.connector.postgresql.PostgresConnector&quot;,
+    &quot;database.hostname&quot;: &quot;postgres&quot;,
+    &quot;database.port&quot;: &quot;5432&quot;,
+    &quot;database.dbname&quot;: &quot;orders_db&quot;,
+    &quot;database.server.name&quot;: &quot;orders&quot;,
+    &quot;table.include.list&quot;: &quot;public.orders&quot;,
+    &quot;plugin.name&quot;: &quot;pgoutput&quot;
+  }
+}
+</code></pre>
+<p><strong>When to use</strong>: CDC pipelines, ETL into data warehouses, syncing Kafka topics to Elasticsearch for search. Avoids writing boilerplate producer/consumer code for standard integrations.</p>
+<p><strong>This system</strong>: Not used directly, but Debezium Connect would be the natural choice to replace the manual <code>OutboxPublisher</code> polling with CDC-based outbox relay.</p>
+<hr>
+<h2>Q32 — How do you choose the right number of partitions for a topic? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Partitions determine parallelism and throughput. Over-partitioning wastes resources; under-partitioning limits throughput.</p>
+<p><strong>Formula starting point</strong>:</p>
+<pre><code>partitions = max(target_throughput / producer_throughput_per_partition,
+                 target_throughput / consumer_throughput_per_partition)
+</code></pre>
+<p><strong>Practical guidelines</strong>:</p>
+<ul>
+<li>Start with <code>partitions = max_parallelism_needed</code> (e.g., number of consumer instances you plan to run).</li>
+<li>A single partition typically supports 10–50 MB/s write throughput depending on hardware.</li>
+<li>For low-volume topics: 1–3 partitions is fine.</li>
+<li>For high-volume topics: start at 6–12, benchmark, then scale.</li>
+</ul>
+<p><strong>Factors to consider</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Factor</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Target consumer parallelism</td>
+<td>1 partition per consumer max</td>
+</tr>
+<tr>
+<td>Message ordering requirements</td>
+<td>More partitions → harder to maintain global order</td>
+</tr>
+<tr>
+<td>Replication overhead</td>
+<td><code>partitions × replication.factor</code> log files on each broker</td>
+</tr>
+<tr>
+<td>Retention size</td>
+<td>Each partition is stored separately</td>
+</tr>
+</tbody></table>
+<p><strong>Warning</strong>: You can increase partitions later, but it changes the key-to-partition mapping. This breaks ordering guarantees for key-based producers. Plan conservatively upfront for order-sensitive topics.</p>
+<p><strong>This system</strong>: <code>order.created</code> uses 3 partitions — matching the 3 payment-service pods. If we scale to 6 pods, we&#39;d increase to 6 partitions during a maintenance window with consumer group re-assignment.</p>
+<hr>
+<h2>Q33 — What is the difference between key-based partitioning and round-robin? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<ul>
+<li><strong>Key-based (default)</strong>: The producer hashes the message key using <code>murmur2(key) % numPartitions</code>. All messages with the same key go to the same partition, guaranteeing ordering per key.</li>
+<li><strong>Round-robin</strong> (<code>null</code> key or <code>RoundRobinPartitioner</code>): Messages are distributed evenly across partitions in rotation. No ordering guarantee across messages.</li>
+</ul>
+<pre><code class="language-java">// Key-based — orderId ensures all events for the same order go to the same partition
+ProducerRecord&lt;String, OrderCreatedEvent&gt; record =
+    new ProducerRecord&lt;&gt;(&quot;order.created&quot;, order.getId().toString(), event);
+
+// Round-robin — no key
+ProducerRecord&lt;String, LogEvent&gt; logRecord =
+    new ProducerRecord&lt;&gt;(&quot;app.logs&quot;, null, logEvent);
+</code></pre>
+<p><strong>When to use round-robin</strong>: Logs, metrics, or any data where ordering doesn&#39;t matter and you want maximum throughput distribution.</p>
+<p><strong>When to use key-based</strong>: Domain events where processing order matters (e.g., all events for <code>orderId=123</code> must process in sequence: <code>created → paid → shipped</code>).</p>
+<p><strong>This system</strong>: <code>order.created</code>, <code>payment.processed</code>, and <code>order.status.updated</code> all use <code>orderId</code> as the key.</p>
+<hr>
+<h2>Q34 — How does Kafka handle message compression and what are the tradeoffs? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Kafka supports producer-side compression. The producer compresses a <strong>batch</strong> of messages; the broker stores the compressed batch; consumers decompress.</p>
+<p>Supported codecs:</p>
+<table>
+<thead>
+<tr>
+<th>Codec</th>
+<th>Compression Ratio</th>
+<th>CPU Cost</th>
+<th>Best For</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>none</code></td>
+<td>1×</td>
+<td>None</td>
+<td>Low-volume or pre-compressed data</td>
+</tr>
+<tr>
+<td><code>gzip</code></td>
+<td>4–8×</td>
+<td>High</td>
+<td>High ratio needed, CPU available</td>
+</tr>
+<tr>
+<td><code>snappy</code></td>
+<td>2–4×</td>
+<td>Low</td>
+<td>Balanced (Google&#39;s default)</td>
+</tr>
+<tr>
+<td><code>lz4</code></td>
+<td>2–4×</td>
+<td>Very low</td>
+<td>Lowest latency</td>
+</tr>
+<tr>
+<td><code>zstd</code></td>
+<td>4–8×</td>
+<td>Medium</td>
+<td>Best ratio/speed tradeoff (Kafka 2.1+)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-yaml"># Spring Boot producer config
+spring:
+  kafka:
+    producer:
+      compression-type: lz4
+      batch-size: 65536      # 64 KB batch
+      linger-ms: 10          # wait up to 10ms to fill batch
+</code></pre>
+<p><strong>Key insight</strong>: Compression works best with larger batches (<code>linger.ms &gt; 0</code>). Compressing single tiny messages has overhead without benefit.</p>
+<p><strong>This system</strong>: Uses <code>lz4</code> for Avro-serialized order events. Avro is already compact binary, so compression gain is modest (~20%), but latency savings from smaller network payloads justify it.</p>
+<hr>
+<h2>Q35 — What are Kafka message headers and how are they used? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Kafka headers are key-value metadata attached to a message, separate from the message key and value. They don&#39;t affect partitioning and are stored as byte arrays.</p>
+<p><strong>Common uses</strong>:</p>
+<ul>
+<li>Tracing: propagate <code>X-Correlation-ID</code>, <code>X-Trace-ID</code> across services.</li>
+<li>Retry metadata: <code>@RetryableTopic</code> uses headers like <code>kafka_original-topic</code>, <code>kafka_exception-message</code>, <code>kafka_backoff-timestamp</code>.</li>
+<li>Schema version: custom schema version indicator.</li>
+<li>Source system: identify which service produced the message.</li>
+</ul>
+<pre><code class="language-java">// Producer: add correlation ID header
+@Autowired KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafkaTemplate;
+
+public void publish(OrderCreatedEvent event, String correlationId) {
+    var record = new ProducerRecord&lt;&gt;(&quot;order.created&quot;, event.getOrderId(), event);
+    record.headers().add(&quot;X-Correlation-ID&quot;, correlationId.getBytes(StandardCharsets.UTF_8));
+    kafkaTemplate.send(record);
+}
+
+// Consumer: read header
+@KafkaListener(topics = &quot;order.created&quot;, groupId = &quot;payment-processors&quot;)
+public void handle(
+    OrderCreatedEvent event,
+    @Header(value = &quot;X-Correlation-ID&quot;, required = false) byte[] correlationIdBytes
+) {
+    String correlationId = correlationIdBytes != null
+        ? new String(correlationIdBytes, StandardCharsets.UTF_8)
+        : UUID.randomUUID().toString();
+    MDC.put(&quot;correlationId&quot;, correlationId);
+    // process...
+}
+</code></pre>
+<p><strong>This system</strong>: Propagates <code>X-Correlation-ID</code> from the HTTP request through Kafka events to enable distributed tracing across order → payment → notification flow.</p>
+<hr>
+<h2>Q36 — How do you produce messages with Spring Boot&#39;s <code>KafkaTemplate</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>KafkaTemplate</code> is Spring Kafka&#39;s high-level producer abstraction that wraps the native Kafka <code>Producer</code>. It handles serialization, threading, and async callbacks.</p>
+<pre><code class="language-java">@Service
+public class OrderEventPublisher {
+
+    private final KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafkaTemplate;
+
+    public OrderEventPublisher(KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafkaTemplate) {
+        this.kafkaTemplate = kafkaTemplate;
+    }
+
+    public void publish(OrderCreatedEvent event) {
+        CompletableFuture&lt;SendResult&lt;String, OrderCreatedEvent&gt;&gt; future =
+            kafkaTemplate.send(&quot;order.created&quot;, event.getOrderId(), event);
+
+        future.whenComplete((result, ex) -&gt; {
+            if (ex != null) {
+                log.error(&quot;Failed to publish order event: orderId={}&quot;, event.getOrderId(), ex);
+            } else {
+                RecordMetadata meta = result.getRecordMetadata();
+                log.info(&quot;Published to partition={} offset={}&quot;,
+                    meta.partition(), meta.offset());
+            }
+        });
+    }
+}
+</code></pre>
+<pre><code class="language-yaml"># application.yml
+spring:
+  kafka:
+    producer:
+      bootstrap-servers: localhost:9092
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+      retries: 3
+      enable-idempotence: true
+    properties:
+      schema.registry.url: http://localhost:8081
+</code></pre>
+<p><strong>Key methods</strong>:</p>
+<ul>
+<li><code>kafkaTemplate.send(topic, key, value)</code> — async send, returns <code>CompletableFuture</code>.</li>
+<li><code>kafkaTemplate.sendDefault(key, value)</code> — sends to the configured default topic.</li>
+<li><code>kafkaTemplate.executeInTransaction(ops -&gt; ...)</code> — transactional batch send.</li>
+</ul>
+<hr>
+<h2>Q37 — What is the purpose of <code>fetch.min.bytes</code> and <code>fetch.max.wait.ms</code>? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+These two configs control how the broker responds to consumer fetch requests, trading <strong>latency vs. throughput</strong>:</p>
+<ul>
+<li><strong><code>fetch.min.bytes</code></strong> (default: 1 byte): The broker waits until it has at least this many bytes of data before responding to a fetch request. Increasing it allows the broker to batch more data per response, reducing fetch round-trips.</li>
+<li><strong><code>fetch.max.wait.ms</code></strong> (default: 500 ms): The maximum time the broker will wait if <code>fetch.min.bytes</code> hasn&#39;t been satisfied yet. Acts as a ceiling so consumers don&#39;t wait forever on low-volume topics.</li>
+</ul>
+<pre><code>Consumer sends FETCH request
+  → Broker checks: do I have ≥ fetch.min.bytes?
+      YES → respond immediately
+      NO  → wait up to fetch.max.wait.ms, then respond with what&#39;s available
+</code></pre>
+<p><strong>Tuning for throughput</strong> (high-volume topics):</p>
+<pre><code class="language-yaml">spring:
+  kafka:
+    consumer:
+      fetch-min-size: 102400     # 100 KB — wait for 100 KB before responding
+      fetch-max-wait: 500        # but no more than 500ms
+      max-poll-records: 500
+</code></pre>
+<p><strong>Tuning for low latency</strong> (real-time alerting):</p>
+<pre><code class="language-yaml">spring:
+  kafka:
+    consumer:
+      fetch-min-size: 1          # respond immediately with any data
+      fetch-max-wait: 50         # max 50ms wait
+</code></pre>
+<p><strong>This system</strong>: Notification service uses low <code>fetch-min-size=1</code> for near-real-time delivery of <code>order.status.updated</code> events.</p>
+<hr>
+<h2>Q38 — What is the <code>__consumer_offsets</code> internal topic? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>__consumer_offsets</code> is a Kafka-internal compacted topic that stores committed consumer group offsets. Before Kafka 0.9, offsets were stored in ZooKeeper; since 0.9, they&#39;re stored in this topic for better scalability and availability.</p>
+<p><strong>Structure</strong>:</p>
+<ul>
+<li><strong>Key</strong>: <code>(group_id, topic, partition)</code> — identifies a specific consumer group&#39;s position in a partition.</li>
+<li><strong>Value</strong>: <code>offset + metadata + timestamp</code> — the committed offset and optional metadata string.</li>
+</ul>
+<p><strong>50 partitions by default</strong> (controlled by <code>offsets.topic.num.partitions</code>). Each consumer group is assigned to a partition of <code>__consumer_offsets</code> based on <code>hash(group_id) % 50</code>.</p>
+<p><strong>How to inspect</strong> (debugging):</p>
+<pre><code class="language-bash"># List all consumer groups
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --list
+
+# Describe a group (shows committed offsets, lag, and assigned members)
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --describe --group payment-processors
+
+# Output:
+# GROUP               TOPIC          PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+# payment-processors  order.created  0          1523            1523            0
+# payment-processors  order.created  1          1201            1205            4  ← lag!
+</code></pre>
+<p><strong>This system</strong>: Used for monitoring. A <code>lag &gt; 0</code> alert on <code>payment-processors</code> group triggers investigation into payment-service pod health.</p>
+<hr>
+<h2>Q39 — How do you implement consumer pause and resume for rate limiting? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Kafka consumers support <code>pause(partitions)</code> and <code>resume(partitions)</code> to temporarily stop fetching from specific partitions without leaving the consumer group or triggering a rebalance.</p>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li>Rate limit downstream services (e.g., external payment gateway has a 100 req/s limit).</li>
+<li>Circuit breaker: pause consumption when downstream is degraded.</li>
+<li>Backpressure from a slow database write path.</li>
+</ul>
+<pre><code class="language-java">@Service
+public class RateLimitedPaymentConsumer {
+
+    private final RateLimiter rateLimiter = RateLimiter.create(100); // 100 events/sec
+
+    @KafkaListener(topics = &quot;order.created&quot;, groupId = &quot;payment-processors&quot;,
+                   containerFactory = &quot;kafkaListenerContainerFactory&quot;)
+    public void handle(OrderCreatedEvent event,
+                       Acknowledgment ack,
+                       Consumer&lt;?, ?&gt; consumer) {
+        // Pause if rate limit exceeded
+        if (!rateLimiter.tryAcquire()) {
+            Collection&lt;TopicPartition&gt; assigned = consumer.assignment();
+            consumer.pause(assigned);
+
+            // Resume after a short delay (Spring will call poll() again)
+            // In practice, use a scheduled task or AOP-based circuit breaker
+        }
+
+        processPayment(event);
+        ack.acknowledge();
+
+        // Resume paused partitions after processing
+        if (!consumer.paused().isEmpty()) {
+            consumer.resume(consumer.paused());
+        }
+    }
+}
+</code></pre>
+<p><strong>Spring approach</strong>: Use <code>KafkaListenerEndpointRegistry</code> to pause/resume the entire listener container:</p>
+<pre><code class="language-java">@Autowired KafkaListenerEndpointRegistry registry;
+
+// Pause
+registry.getListenerContainer(&quot;paymentListener&quot;).pause();
+
+// Resume
+registry.getListenerContainer(&quot;paymentListener&quot;).resume();
+</code></pre>
+<hr>
+<h2>Q40 — What is static group membership (<code>group.instance.id</code>) and why does it matter? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+By default, Kafka consumers have <strong>dynamic membership</strong>: each <code>poll()</code> session gets a new member ID, and any disconnect (pod restart, GC pause) triggers a rebalance.</p>
+<p><strong>Static membership</strong> (<code>group.instance.id</code>) assigns a stable identity to a consumer. When a static member disconnects and reconnects within <code>session.timeout.ms</code>, Kafka recognizes it by instance ID and skips the rebalance, reassigning the same partitions.</p>
+<pre><code class="language-yaml"># application.yml — give each pod a stable instance ID
+spring:
+  kafka:
+    consumer:
+      group-instance-id: payment-processor-pod-${HOSTNAME}
+      session-timeout-ms: 60000   # give pod 60s to restart before rebalance
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li><strong>Eliminate unnecessary rebalances</strong> during rolling deployments (Kubernetes pod restarts).</li>
+<li><strong>Reduce consumer lag spikes</strong> — no stop-the-world rebalance during deploys.</li>
+<li><strong>State preservation</strong> — Kafka Streams benefits most: local state stores stay with the same instance ID.</li>
+</ul>
+<p><strong>Tradeoff</strong>: If a pod dies permanently (not just restarting), its partitions won&#39;t be reassigned until <code>session.timeout.ms</code> expires. Set it shorter than your deployment window.</p>
+<p><strong>This system</strong>: <code>payment-service</code> pods in Kubernetes use <code>HOSTNAME</code>-based <code>group.instance.id</code>. A rolling deploy of 3 pods takes ~90 seconds but causes zero rebalances.</p>
+<hr>
+<h2>Q41 — How do you handle large messages in Kafka? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Kafka&#39;s default <code>max.message.bytes</code> is 1 MB. For larger payloads, you have three strategies:</p>
+<p><strong>1. Increase message size limits</strong> (simplest, not recommended past ~10 MB):</p>
+<pre><code class="language-yaml"># Broker topic config
+log.message.max.bytes=10485760  # 10 MB
+
+# Producer
+spring.kafka.producer.properties.max.request.size=10485760
+
+# Consumer
+spring.kafka.consumer.properties.fetch.message.max.bytes=10485760
+</code></pre>
+<p><strong>2. External reference pattern</strong> (recommended for large blobs):
+Store the large payload in object storage (S3, MinIO) and send only a reference in the Kafka message:</p>
+<pre><code class="language-java">// Producer
+String s3Key = &quot;orders/large-payload/&quot; + orderId + &quot;.json&quot;;
+s3Client.putObject(bucket, s3Key, largePayload);
+
+LargeOrderEvent event = LargeOrderEvent.newBuilder()
+    .setOrderId(orderId)
+    .setPayloadRef(s3Key)   // reference, not data
+    .build();
+kafkaTemplate.send(&quot;order.large&quot;, orderId, event);
+
+// Consumer
+LargeOrderEvent event = ...;
+String payload = s3Client.getObject(bucket, event.getPayloadRef());
+</code></pre>
+<p><strong>3. Kafka chunking</strong> (complex, avoid if possible): Split the message into multiple Kafka records with sequence headers, reassemble on the consumer side.</p>
+<p><strong>This system</strong>: Order events are small Avro records (~200 bytes). If image uploads were included, the external reference pattern would be used with MinIO.</p>
+<hr>
+<h2>Q42 — What is the difference between <code>subscribe()</code> and <code>assign()</code> in a Kafka consumer? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>subscribe()</code></th>
+<th><code>assign()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Usage</strong></td>
+<td><code>consumer.subscribe(List.of(&quot;order.created&quot;))</code></td>
+<td><code>consumer.assign(List.of(new TopicPartition(&quot;order.created&quot;, 0)))</code></td>
+</tr>
+<tr>
+<td><strong>Partition assignment</strong></td>
+<td>Kafka Group Coordinator manages it</td>
+<td>Manual — you specify exact partitions</td>
+</tr>
+<tr>
+<td><strong>Rebalance</strong></td>
+<td>Triggered automatically on membership changes</td>
+<td>No rebalancing — you own the assignment</td>
+</tr>
+<tr>
+<td><strong>Consumer group</strong></td>
+<td>Participates in a group</td>
+<td>No group coordination (no offset commit to broker group)</td>
+</tr>
+<tr>
+<td><strong>Offset management</strong></td>
+<td>Group offsets via <code>commitSync</code>/<code>commitAsync</code></td>
+<td>Manual or <code>commitSync</code> with assigned partitions</td>
+</tr>
+</tbody></table>
+<p><strong>When to use <code>assign()</code></strong>:</p>
+<ul>
+<li>Exactly-once replay of specific partitions for testing or backfill.</li>
+<li>Custom partition assignment strategies outside Kafka&#39;s group protocol.</li>
+<li>Reading a partition at a specific offset for debugging.</li>
+</ul>
+<pre><code class="language-java">// Direct partition assignment for reprocessing partition 0 from offset 500
+TopicPartition tp = new TopicPartition(&quot;order.created&quot;, 0);
+consumer.assign(List.of(tp));
+consumer.seek(tp, 500L);   // start from specific offset
+while (true) {
+    ConsumerRecords&lt;String, OrderCreatedEvent&gt; records = consumer.poll(Duration.ofMillis(100));
+    // process...
+}
+</code></pre>
+<p><strong>Spring context</strong>: <code>@KafkaListener</code> always uses <code>subscribe()</code> internally. For <code>assign()</code> semantics, use <code>KafkaConsumer</code> directly.</p>
+<hr>
+<h2>Q43 — How does Spring Kafka&#39;s <code>ConcurrentMessageListenerContainer</code> achieve parallelism? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>ConcurrentMessageListenerContainer</code> spins up N internal <code>KafkaMessageListenerContainer</code> instances, each running its own poll loop in a dedicated thread. Each thread is an independent consumer in the same consumer group.</p>
+<pre><code class="language-java">@Bean
+public ConcurrentKafkaListenerContainerFactory&lt;String, OrderCreatedEvent&gt;
+    kafkaListenerContainerFactory(ConsumerFactory&lt;String, OrderCreatedEvent&gt; consumerFactory) {
+
+    ConcurrentKafkaListenerContainerFactory&lt;String, OrderCreatedEvent&gt; factory =
+        new ConcurrentKafkaListenerContainerFactory&lt;&gt;();
+    factory.setConsumerFactory(consumerFactory);
+    factory.setConcurrency(3);  // 3 threads = 3 consumers in the group
+    factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL);
+    return factory;
+}
+</code></pre>
+<p>Or via annotation:</p>
+<pre><code class="language-java">@KafkaListener(
+    topics = &quot;order.created&quot;,
+    groupId = &quot;payment-processors&quot;,
+    concurrency = &quot;3&quot;   // overrides factory default for this listener
+)
+public void handle(OrderCreatedEvent event, Acknowledgment ack) { ... }
+</code></pre>
+<p><strong>Thread safety</strong>: Each thread has its own <code>KafkaConsumer</code> instance (not thread-safe). Do NOT share a single <code>KafkaConsumer</code> across threads.</p>
+<p><strong>Partition assignment</strong>: With <code>concurrency=3</code> and 3 partitions, each thread gets 1 partition. With <code>concurrency=6</code> and 3 partitions, 3 threads are idle.</p>
+<p><strong>This system</strong>: <code>payment-service</code> uses <code>concurrency=3</code> matching the 3 partitions of <code>order.created</code>. All 3 pods × 3 threads = 9 consumers, but only 3 partitions means 6 consumers are idle. Correct configuration: 1 thread per pod = 3 pods = 3 consumers = 1 per partition.</p>
+<hr>
+<h2>Q44 — What is Kafka MirrorMaker 2 and how does it enable cross-datacenter replication? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+MirrorMaker 2 (MM2) is a Kafka Connect-based tool for replicating topics between Kafka clusters. It&#39;s the production replacement for the original MirrorMaker.</p>
+<p><strong>Architecture</strong>:</p>
+<pre><code>Primary DC (us-east)          Secondary DC (eu-west)
+┌─────────────────┐           ┌─────────────────────────┐
+│ Kafka Cluster A │──MM2────▶│ Kafka Cluster B          │
+│ order.created   │           │ us-east.order.created    │
+│ payment.processed│          │ us-east.payment.processed│
+└─────────────────┘           └─────────────────────────┘
+</code></pre>
+<p>MM2 prefixes replicated topics with the source cluster alias (<code>us-east.</code>) to avoid naming conflicts. It replicates:</p>
+<ul>
+<li>Topic data (messages + partitioning)</li>
+<li>Consumer group offsets (translated to the target cluster&#39;s offset space)</li>
+<li>Topic configurations</li>
+</ul>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li><strong>Disaster recovery</strong>: Failover to secondary cluster on primary outage.</li>
+<li><strong>Geo-replication</strong>: Serve EU consumers from EU cluster to reduce latency.</li>
+<li><strong>Data aggregation</strong>: Aggregate events from multiple regional clusters into a global cluster for analytics.</li>
+</ul>
+<p><strong>Consumer offset sync</strong>: MM2 translates offsets using a checkpointing mechanism, enabling consumer groups to resume on the secondary cluster with minimal lag after failover.</p>
+<p><strong>This system</strong>: Single-region Docker setup. MM2 would be added if deployed to multi-region production (primary: <code>us-east-1</code>, DR: <code>us-west-2</code>).</p>
+<hr>
+<h2>Q45 — How do you implement message filtering in a Kafka consumer without creating separate topics? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Two approaches for filtering without extra topics:</p>
+<p><strong>1. <code>RecordFilterStrategy</code> (Spring Kafka)</strong>:
+Configures a filter at the container level. Filtered records are acknowledged but not passed to the listener method.</p>
+<pre><code class="language-java">@Bean
+public ConcurrentKafkaListenerContainerFactory&lt;String, OrderCreatedEvent&gt;
+    filteredListenerContainerFactory(ConsumerFactory&lt;String, OrderCreatedEvent&gt; cf) {
+
+    var factory = new ConcurrentKafkaListenerContainerFactory&lt;String, OrderCreatedEvent&gt;();
+    factory.setConsumerFactory(cf);
+    // Filter: only process HIGH_VALUE orders (&gt; $500)
+    factory.setRecordFilterStrategy(record -&gt;
+        record.value().getTotalAmount().compareTo(new BigDecimal(&quot;500&quot;)) &lt; 0
+    );
+    factory.setAckDiscarded(true); // auto-ack filtered messages
+    return factory;
+}
+</code></pre>
+<p><strong>2. Header-based routing</strong> in the listener method:</p>
+<pre><code class="language-java">@KafkaListener(topics = &quot;order.created&quot;, groupId = &quot;fraud-detectors&quot;)
+public void handle(
+    OrderCreatedEvent event,
+    @Header(&quot;order-region&quot;) String region
+) {
+    if (!&quot;EU&quot;.equals(region)) {
+        return; // skip non-EU orders silently
+    }
+    runFraudCheck(event);
+}
+</code></pre>
+<p><strong>Tradeoff</strong>: Consumer still fetches all messages from Kafka — filtering is application-level. For high-volume topics where only a small fraction is relevant, consider a dedicated filtered topic (produced by a streaming processor) to reduce consumer load.</p>
+<hr>
+<h2>Q46 — What are the tradeoffs between Avro, Protobuf, and JSON Schema with Schema Registry? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Avro</th>
+<th>Protobuf</th>
+<th>JSON Schema</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Wire format</strong></td>
+<td>Binary</td>
+<td>Binary</td>
+<td>JSON text</td>
+</tr>
+<tr>
+<td><strong>Schema language</strong></td>
+<td>JSON</td>
+<td><code>.proto</code> IDL</td>
+<td>JSON Schema</td>
+</tr>
+<tr>
+<td><strong>Size</strong></td>
+<td>Smallest</td>
+<td>Smallest</td>
+<td>Largest (5–10×)</td>
+</tr>
+<tr>
+<td><strong>Speed</strong></td>
+<td>Fast</td>
+<td>Fastest</td>
+<td>Slowest</td>
+</tr>
+<tr>
+<td><strong>Language support</strong></td>
+<td>Wide</td>
+<td>Widest</td>
+<td>Universal</td>
+</tr>
+<tr>
+<td><strong>Schema evolution</strong></td>
+<td>Backward/forward with defaults</td>
+<td>Field number-based, robust</td>
+<td>Limited enforcement</td>
+</tr>
+<tr>
+<td><strong>Tooling</strong></td>
+<td>Strong with Confluent</td>
+<td>Strong everywhere</td>
+<td>Basic</td>
+</tr>
+<tr>
+<td><strong>Human readable</strong></td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p><strong>When to choose</strong>:</p>
+<ul>
+<li><strong>Avro</strong>: Default choice for Kafka with Confluent Schema Registry. Best schema enforcement + compact binary. Ideal for internal services.</li>
+<li><strong>Protobuf</strong>: When you already use gRPC/Protobuf for service communication or need maximum performance. Field number-based evolution is more robust than Avro&#39;s name-based.</li>
+<li><strong>JSON Schema</strong>: When consumers are external systems, browser clients, or teams that need human-readable payloads without binary tooling.</li>
+</ul>
+<p><strong>Schema Registry supports all three</strong> with the same compatibility enforcement and schema ID embedding.</p>
+<p><strong>This system</strong>: Uses Avro throughout internal services. If an external partner API needed to consume events, a separate JSON Schema topic or a transformation layer would be added.</p>
+<hr>
+<h2>Q47 — How does <code>sendOffsetsToTransaction</code> enable consume-transform-produce exactly-once? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+In a read-process-write pipeline (consume from topic A, transform, produce to topic B), exactly-once requires that the consumer offset commit and the producer send are <strong>atomic</strong> — either both commit or neither does.</p>
+<p><code>sendOffsetsToTransaction()</code> atomically includes the consumer offset commit inside the producer transaction. If the transaction aborts, the offset commit is rolled back too.</p>
+<pre><code class="language-java">@Bean
+public KafkaTransactionManager&lt;String, TransformedEvent&gt; txManager(
+    ProducerFactory&lt;String, TransformedEvent&gt; pf) {
+    return new KafkaTransactionManager&lt;&gt;(pf);
+}
+
+// Transactional consume-transform-produce
+@Transactional(&quot;kafkaTransactionManager&quot;)
+@KafkaListener(topics = &quot;order.created&quot;, groupId = &quot;transformer-group&quot;,
+               containerFactory = &quot;exactlyOnceFactory&quot;)
+public void transformAndForward(
+    ConsumerRecord&lt;String, OrderCreatedEvent&gt; record,
+    @Autowired KafkaTemplate&lt;String, TransformedEvent&gt; producerTemplate
+) {
+    TransformedEvent transformed = transform(record.value());
+
+    // Within the same transaction: send + offset commit
+    producerTemplate.send(&quot;order.transformed&quot;, record.key(), transformed);
+
+    // sendOffsetsToTransaction is called automatically by Spring
+    // when using ChainedKafkaTransactionManager or TransactionalKafkaMessageListenerContainer
+}
+</code></pre>
+<p><strong>Key configs</strong>:</p>
+<pre><code class="language-yaml">spring:
+  kafka:
+    producer:
+      transaction-id-prefix: &quot;transformer-txn-&quot;
+    consumer:
+      isolation-level: read_committed  # don&#39;t read uncommitted transactional messages
+    listener:
+      ack-mode: MANUAL  # Spring manages offset commit inside transaction
+</code></pre>
+<p><strong>This system</strong>: Not implemented (payment-service is not a consume-transform-produce pipeline). Would be applicable if building a stream processor that enriches <code>order.created</code> before forwarding to <code>order.enriched</code>.</p>
+<hr>
+<h2>Q48 — What is consumer group heartbeat and how do <code>session.timeout.ms</code> and <code>heartbeat.interval.ms</code> interact? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A Kafka consumer sends periodic <strong>heartbeats</strong> to the Group Coordinator broker to signal it is alive. If the coordinator doesn&#39;t receive a heartbeat within <code>session.timeout.ms</code>, it removes the consumer from the group and triggers a rebalance.</p>
+<ul>
+<li><strong><code>heartbeat.interval.ms</code></strong> (default: 3000 ms): How often the consumer sends a heartbeat. Must be <code>&lt; session.timeout.ms / 3</code>.</li>
+<li><strong><code>session.timeout.ms</code></strong> (default: 45000 ms): How long the coordinator waits for a heartbeat before declaring the consumer dead.</li>
+</ul>
+<pre><code>Consumer ──heartbeat──▶ Coordinator  (every heartbeat.interval.ms)
+Coordinator tracks last-seen timestamp per consumer
+If now - last_seen &gt; session.timeout.ms → consumer presumed dead → rebalance
+</code></pre>
+<p><strong>Heartbeats vs. <code>max.poll.interval.ms</code></strong>:
+Heartbeats are sent by a background thread — a consumer can be heartbeating but still trigger a rebalance if it doesn&#39;t call <code>poll()</code> within <code>max.poll.interval.ms</code>. These are <strong>two independent liveness checks</strong>:</p>
+<ul>
+<li><code>session.timeout.ms</code> / <code>heartbeat.interval.ms</code>: Network/process liveness.</li>
+<li><code>max.poll.interval.ms</code>: Processing liveness (consumer isn&#39;t stuck in business logic).</li>
+</ul>
+<p><strong>Recommended configuration</strong>:</p>
+<pre><code class="language-yaml">spring:
+  kafka:
+    consumer:
+      heartbeat-interval: 3000      # 3s heartbeat
+      session-timeout-ms: 15000     # 15s session timeout (detect fast failures)
+      properties:
+        max.poll.interval.ms: 300000  # 5 min for slow processing
+</code></pre>
+<hr>
+<h2>Q49 — How would you perform a zero-downtime Kafka topic partition increase? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Increasing partitions is a one-way operation — you cannot reduce them without recreating the topic. It also breaks key-to-partition mapping for existing keys, which can violate ordering guarantees.</p>
+<p><strong>Procedure for zero-downtime</strong>:</p>
+<p><strong>Step 1</strong>: Increase partitions during a low-traffic window:</p>
+<pre><code class="language-bash">kafka-topics.sh --bootstrap-server localhost:9092 \
+  --alter --topic order.created \
+  --partitions 6
+</code></pre>
+<p><strong>Step 2</strong>: Wait for all existing messages in old partitions (0–2) to be consumed. Check lag:</p>
+<pre><code class="language-bash">kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --describe --group payment-processors
+</code></pre>
+<p><strong>Step 3</strong>: Scale consumers to match new partition count (e.g., from 3 to 6 pods).</p>
+<p><strong>Step 4</strong>: Verify new partitions (3–5) are being assigned and consumed.</p>
+<p><strong>Ordering caveat</strong>: After the change, <code>murmur2(&quot;orderId-123&quot;) % 6</code> maps to a different partition than <code>murmur2(&quot;orderId-123&quot;) % 3</code>. In-flight messages for a key may be split across the old and new partition. Strategy:</p>
+<ul>
+<li><strong>Pre-drain</strong>: Ensure all in-flight messages complete before routing new ones to new partitions.</li>
+<li><strong>Sticky partitioner</strong>: Continue routing existing key traffic to old partitions temporarily using a custom partitioner.</li>
+<li><strong>Accept brief reordering</strong>: For non-critical ordering requirements.</li>
+</ul>
+<p><strong>This system</strong>: <code>order.created</code> partition increase from 3 → 6 would require a maintenance window to drain existing messages and update the <code>payment-service</code> deployment count.</p>
+<hr>
+<h2>Q50 — How does Kafka&#39;s <code>isolation.level</code> protect consumers in transactional topics? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>isolation.level</code> controls whether consumers read messages from transactional producers before those transactions are committed.</p>
+<p><strong><code>read_uncommitted</code></strong> (default):</p>
+<ul>
+<li>Consumers see all messages immediately as they are appended, including those from in-progress or subsequently aborted transactions.</li>
+<li>Risk: consumer processes a message from an aborted transaction (a &quot;dirty read&quot;).</li>
+</ul>
+<p><strong><code>read_committed</code></strong>:</p>
+<ul>
+<li>Consumers only see messages from committed transactions AND non-transactional messages.</li>
+<li>Aborted transaction messages are never visible.</li>
+<li>Consumer may see a <strong>read gap</strong>: the consumer pauses at the Last Stable Offset (LSO) — the offset up to which all transactions are decided — until in-flight transactions commit or abort.</li>
+</ul>
+<pre><code class="language-yaml"># Consumer config for exactly-once processing
+spring:
+  kafka:
+    consumer:
+      properties:
+        isolation.level: read_committed
+</code></pre>
+<p><strong>Last Stable Offset (LSO) vs. High Watermark (HW)</strong>:</p>
+<pre><code>Partition log:
+  offset 0: msg (non-transactional) ✓ visible to all
+  offset 1: msg (txn A - committed) ✓ visible to read_committed
+  offset 2: msg (txn B - in-flight) ✗ read_committed pauses here (LSO=2)
+  offset 3: msg (txn A - committed) ✓ becomes visible after txn B resolves
+</code></pre>
+<p><strong>This system</strong>: Payment and notification consumers use <code>read_uncommitted</code> (default) since order events are not published transactionally. If the Outbox Publisher were upgraded to use Kafka transactions, consumers would switch to <code>read_committed</code> to avoid processing rolled-back order records.</p>
+
+</main>
+</body>
+</html>

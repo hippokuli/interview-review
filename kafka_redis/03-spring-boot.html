@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Spring Boot — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Spring Boot — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses Spring Boot 3.3.0 with Java 21. All six services are Spring Boot applications using Spring MVC (or WebFlux for the gateway), Spring Data JPA, Spring Data Redis, Spring Kafka, Spring Security, Springdoc OpenAPI, Micrometer/Zipkin tracing, and Spring Boot Actuator.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is Spring Boot and how does it differ from plain Spring Framework? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Boot is an opinionated, convention-over-configuration layer on top of Spring Framework that eliminates most boilerplate configuration.</p>
+<p><strong>Key differences</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Spring Framework</th>
+<th>Spring Boot</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Setup</td>
+<td>Manual bean definitions, XML or Java config</td>
+<td>Auto-configuration via <code>@SpringBootApplication</code></td>
+</tr>
+<tr>
+<td>Embedded server</td>
+<td>No — deploy WAR to external Tomcat</td>
+<td>Yes — embedded Tomcat/Netty via <code>spring-boot-starter-web</code></td>
+</tr>
+<tr>
+<td>Dependency management</td>
+<td>Manual version coordination</td>
+<td>Spring Boot BOM manages compatible versions</td>
+</tr>
+<tr>
+<td>Actuator</td>
+<td>Not included</td>
+<td>Built-in <code>/actuator</code> endpoints</td>
+</tr>
+<tr>
+<td>Properties</td>
+<td>Scattered XML configs</td>
+<td>Centralized <code>application.yml</code></td>
+</tr>
+</tbody></table>
+<p><strong>Auto-configuration</strong>: Spring Boot scans classpath for known dependencies and configures beans automatically. If <code>spring-data-redis</code> is on classpath, it configures <code>RedisTemplate</code> with defaults from <code>application.yml</code>.</p>
+<hr>
+<h2>Q2 — What is <code>@SpringBootApplication</code> and what annotations does it compose? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@SpringBootApplication</code> is a composed annotation combining:</p>
+<ol>
+<li><strong><code>@SpringBootConfiguration</code></strong>: Marks the class as a configuration source (specialization of <code>@Configuration</code>).</li>
+<li><strong><code>@EnableAutoConfiguration</code></strong>: Triggers Spring Boot&#39;s auto-configuration mechanism — reads <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>.</li>
+<li><strong><code>@ComponentScan</code></strong>: Scans the package (and sub-packages) of the annotated class for <code>@Component</code>, <code>@Service</code>, <code>@Repository</code>, <code>@Controller</code> beans.</li>
+</ol>
+<pre><code class="language-java">@SpringBootApplication   // = all three above
+public class OrderServiceApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(OrderServiceApplication.class, args);
+    }
+}
+</code></pre>
+<p><strong>Tip</strong>: <code>@ComponentScan</code> scans the package of the main class. Always place the main class in the root package (e.g., <code>com.ecommerce.order</code>) so all sub-packages are scanned.</p>
+<hr>
+<h2>Q3 — What is dependency injection and what are the three ways to inject beans in Spring? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Dependency Injection (DI) is a design pattern where an object&#39;s dependencies are provided externally rather than created internally — enabling loose coupling and testability.</p>
+<p><strong>Three injection styles</strong>:</p>
+<p><strong>1. Constructor injection</strong> (recommended):</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+    private final OrderRepository repo;
+    private final KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafka;
+
+    public OrderService(OrderRepository repo, KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafka) {
+        this.repo = repo;
+        this.kafka = kafka;
+    }
+}
+</code></pre>
+<p><strong>2. Setter injection</strong>:</p>
+<pre><code class="language-java">@Autowired
+public void setRepo(OrderRepository repo) { this.repo = repo; }
+</code></pre>
+<p><strong>3. Field injection</strong> (discouraged in production):</p>
+<pre><code class="language-java">@Autowired
+private OrderRepository repo;
+</code></pre>
+<p><strong>Why constructor injection is preferred</strong>:</p>
+<ul>
+<li>Dependencies are clearly declared.</li>
+<li>Fields can be <code>final</code> (immutable after construction).</li>
+<li>No reflection hacking needed in unit tests — inject mocks directly via constructor.</li>
+</ul>
+<hr>
+<h2>Q4 — What is the difference between <code>@Component</code>, <code>@Service</code>, <code>@Repository</code>, and <code>@Controller</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+All four are specializations of <code>@Component</code> — they all mark a class for auto-detection and Spring-managed bean creation. The differences are semantic and functional:</p>
+<table>
+<thead>
+<tr>
+<th>Annotation</th>
+<th>Layer</th>
+<th>Extra behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>@Component</code></td>
+<td>Generic</td>
+<td>None — pure marker</td>
+</tr>
+<tr>
+<td><code>@Service</code></td>
+<td>Business logic</td>
+<td>None — semantic clarity</td>
+</tr>
+<tr>
+<td><code>@Repository</code></td>
+<td>Data access</td>
+<td>Enables Spring&#39;s persistence exception translation (<code>PersistenceExceptionTranslationPostProcessor</code>)</td>
+</tr>
+<tr>
+<td><code>@Controller</code></td>
+<td>Web layer (MVC)</td>
+<td>Enables request mapping and view resolution</td>
+</tr>
+<tr>
+<td><code>@RestController</code></td>
+<td>Web layer (REST)</td>
+<td><code>@Controller</code> + <code>@ResponseBody</code> — returns JSON/XML directly</td>
+</tr>
+</tbody></table>
+<p><strong>Practical effect</strong>: <code>@Repository</code> wraps JDBC/JPA exceptions into Spring&#39;s unified <code>DataAccessException</code> hierarchy. <code>@Controller</code> integrates with <code>DispatcherServlet</code>.</p>
+<hr>
+<h2>Q5 — What is Spring&#39;s application context and how does bean lifecycle work? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The <code>ApplicationContext</code> is Spring&#39;s IoC container — it manages bean creation, configuration, and lifecycle.</p>
+<p><strong>Bean lifecycle</strong>:</p>
+<ol>
+<li><strong>Instantiation</strong>: Spring calls constructor (or factory method).</li>
+<li><strong>Dependency injection</strong>: Properties and constructor args are injected.</li>
+<li><strong>BeanNameAware / BeanFactoryAware</strong>: Callbacks if implemented.</li>
+<li><strong><code>@PostConstruct</code></strong> / <code>InitializingBean.afterPropertiesSet()</code>: Post-initialization logic.</li>
+<li><strong>Bean is ready</strong> — used by application.</li>
+<li><strong><code>@PreDestroy</code></strong> / <code>DisposableBean.destroy()</code>: Cleanup on context close.</li>
+</ol>
+<pre><code class="language-java">@Service
+public class ProductCacheWarmer {
+    @PostConstruct
+    public void warmCache() {
+        // runs after all dependencies are injected but before serving requests
+    }
+
+    @PreDestroy
+    public void cleanup() {
+        // runs before context shuts down
+    }
+}
+</code></pre>
+<hr>
+<h2>Q6 — What is Spring Boot auto-configuration and how do you debug it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Auto-configuration classes are loaded from <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>. Each class is annotated with <code>@ConditionalOn*</code> annotations that check if the configuration should apply:</p>
+<pre><code class="language-java">@AutoConfiguration
+@ConditionalOnClass(RedisTemplate.class)   // only if Redis is on classpath
+@ConditionalOnMissingBean(RedisTemplate.class) // only if no existing bean
+public class RedisAutoConfiguration {
+    @Bean
+    public RedisTemplate&lt;Object, Object&gt; redisTemplate(...) { ... }
+}
+</code></pre>
+<p><strong>Debugging auto-configuration</strong>:</p>
+<ul>
+<li>Run with <code>--debug</code> flag: prints an <strong>auto-configuration report</strong> showing matched and unmatched conditions.</li>
+<li><code>spring-boot-actuator</code> → <code>/actuator/conditions</code> endpoint shows the same report at runtime.</li>
+<li><code>@SpringBootTest(properties = &quot;debug=true&quot;)</code> in test logs the conditions report.</li>
+</ul>
+<p><strong>Override</strong>: Declare your own <code>@Bean</code> of the same type to prevent Spring Boot&#39;s auto-configured one from being created (due to <code>@ConditionalOnMissingBean</code>).</p>
+<hr>
+<h2>Q7 — What is <code>application.yml</code> and how do you bind properties to a Java class? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>application.yml</code> is the primary configuration file for Spring Boot applications. Properties are organized hierarchically and override Spring&#39;s defaults.</p>
+<p><strong>Binding to a POJO with <code>@ConfigurationProperties</code></strong>:</p>
+<pre><code class="language-yaml">app:
+  order:
+    max-items: 50
+    timeout-seconds: 30
+    payment-topic: order.created
+</code></pre>
+<pre><code class="language-java">@ConfigurationProperties(prefix = &quot;app.order&quot;)
+@Component
+public class OrderProperties {
+    private int maxItems;
+    private int timeoutSeconds;
+    private String paymentTopic;
+    // getters/setters or use record
+}
+</code></pre>
+<p><strong>Benefits over <code>@Value</code></strong>:</p>
+<ul>
+<li>Type-safe binding with validation (<code>@Validated</code>, <code>@NotNull</code>, <code>@Min</code>).</li>
+<li>IDE auto-completion with <code>spring-configuration-metadata.json</code>.</li>
+<li>Easier to test — inject the POJO directly.</li>
+</ul>
+<hr>
+<h2>Q8 — What is <code>@Transactional</code> and how does Spring manage transactions? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@Transactional</code> marks a method (or class) to run within a database transaction. Spring uses AOP proxies to intercept the method call, begin a transaction, execute the method, and commit or rollback based on the outcome.</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+    @Transactional
+    public Order placeOrder(OrderRequest request) {
+        Order order = orderRepo.save(new Order(...));
+        outboxRepo.save(new OutboxEvent(order.getId(), ...)); // same transaction
+        return order; // commit on return; rollback on unchecked exception
+    }
+}
+</code></pre>
+<p><strong>Key properties</strong>:</p>
+<ul>
+<li><code>propagation</code>: <code>REQUIRED</code> (default — join existing or create new), <code>REQUIRES_NEW</code> (always new), <code>NOT_SUPPORTED</code> (suspend).</li>
+<li><code>rollbackFor</code>: By default only rolls back on <code>RuntimeException</code> and <code>Error</code>. Use <code>rollbackFor = Exception.class</code> for checked exceptions.</li>
+<li><code>readOnly = true</code>: Optimization hint — skip dirty checking, use read replica.</li>
+</ul>
+<p><strong>This system</strong>: <code>OrderService.placeOrder()</code> is <code>@Transactional</code> to atomically write <code>orders</code> + <code>outbox</code> rows.</p>
+<hr>
+<h2>Q9 — What is Spring Boot Actuator and what endpoints does it expose? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Boot Actuator provides production-ready features for monitoring and managing Spring Boot apps.</p>
+<p><strong>Key endpoints</strong> (exposed via HTTP at <code>/actuator</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/actuator/health</code></td>
+<td>Application and component health (<code>UP</code>/<code>DOWN</code>)</td>
+</tr>
+<tr>
+<td><code>/actuator/info</code></td>
+<td>Application info (git commit, build version)</td>
+</tr>
+<tr>
+<td><code>/actuator/metrics</code></td>
+<td>Micrometer metrics (JVM, HTTP, custom)</td>
+</tr>
+<tr>
+<td><code>/actuator/env</code></td>
+<td>Configuration properties and environment</td>
+</tr>
+<tr>
+<td><code>/actuator/beans</code></td>
+<td>All Spring beans</td>
+</tr>
+<tr>
+<td><code>/actuator/conditions</code></td>
+<td>Auto-configuration report</td>
+</tr>
+<tr>
+<td><code>/actuator/loggers</code></td>
+<td>View and change log levels at runtime</td>
+</tr>
+<tr>
+<td><code>/actuator/prometheus</code></td>
+<td>Prometheus scrape endpoint</td>
+</tr>
+</tbody></table>
+<p><strong>Security</strong>: By default only <code>/health</code> and <code>/info</code> are web-exposed. Enable others:</p>
+<pre><code class="language-yaml">management:
+  endpoints:
+    web:
+      exposure:
+        include: &quot;health,info,metrics,prometheus&quot;
+</code></pre>
+<p><strong>This system</strong>: All services expose <code>/actuator/health</code> for Docker health checks.</p>
+<hr>
+<h2>Q10 — What is Spring Data JPA and how does it generate queries from method names? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Data JPA provides repository abstractions over JPA. By extending <code>JpaRepository&lt;Entity, ID&gt;</code>, you get standard CRUD operations. Custom queries are derived from method names using a DSL.</p>
+<pre><code class="language-java">public interface OrderRepository extends JpaRepository&lt;Order, UUID&gt; {
+    // Generated: SELECT * FROM orders WHERE customer_id = ? AND status = ?
+    List&lt;Order&gt; findByCustomerIdAndStatus(UUID customerId, OrderStatus status);
+
+    // Generated: SELECT * FROM orders WHERE created_at &gt; ? ORDER BY created_at DESC
+    List&lt;Order&gt; findByCreatedAtAfterOrderByCreatedAtDesc(LocalDateTime since);
+
+    // Custom JPQL for complex queries
+    @Query(&quot;SELECT o FROM Order o WHERE o.status = &#39;PENDING&#39; AND o.createdAt &lt; :cutoff&quot;)
+    List&lt;Order&gt; findStalePendingOrders(@Param(&quot;cutoff&quot;) LocalDateTime cutoff);
+}
+</code></pre>
+<p><strong>Method name keywords</strong>: <code>findBy</code>, <code>countBy</code>, <code>existsBy</code>, <code>deleteBy</code> + <code>And</code>, <code>Or</code>, <code>Between</code>, <code>LessThan</code>, <code>GreaterThan</code>, <code>Like</code>, <code>OrderBy</code>, <code>Top</code>, <code>First</code>.</p>
+<hr>
+<h2>Q11 — What is the N+1 query problem in JPA and how do you fix it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The N+1 problem occurs when JPA fetches a collection lazily: 1 query to fetch N parent entities, then N more queries (one per parent) to fetch the child collection.</p>
+<pre><code class="language-java">// PROBLEM: 1 query for orders + N queries for each order&#39;s items
+List&lt;Order&gt; orders = orderRepo.findAll(); // 1 query
+for (Order o : orders) {
+    o.getItems().size(); // N lazy queries — one per order!
+}
+</code></pre>
+<p><strong>Solutions</strong>:</p>
+<p><strong>1. Fetch join (JPQL)</strong>:</p>
+<pre><code class="language-java">@Query(&quot;SELECT DISTINCT o FROM Order o JOIN FETCH o.items WHERE o.status = :status&quot;)
+List&lt;Order&gt; findWithItems(@Param(&quot;status&quot;) OrderStatus status);
+</code></pre>
+<p><strong>2. <code>@EntityGraph</code></strong> (declarative):</p>
+<pre><code class="language-java">@EntityGraph(attributePaths = {&quot;items&quot;, &quot;items.product&quot;})
+List&lt;Order&gt; findByCustomerId(UUID customerId);
+</code></pre>
+<p><strong>3. Batch fetching</strong>: <code>@BatchSize(size=20)</code> on the collection — fetches 20 children per query with <code>IN</code> clause.</p>
+<p><strong>Detection</strong>: Enable <code>spring.jpa.show-sql=true</code> and count <code>SELECT</code> statements, or use <code>p6spy</code> / <code>Hibernate Statistics</code>.</p>
+<hr>
+<h2>Q12 — What is the difference between <code>@Bean</code> and <code>@Component</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>@Component</code></th>
+<th><code>@Bean</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Applied to</td>
+<td>Class</td>
+<td>Method inside <code>@Configuration</code> class</td>
+</tr>
+<tr>
+<td>Who creates instance</td>
+<td>Spring (via classpath scan)</td>
+<td>You write the factory method</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>You own the class</td>
+<td>Third-party class or complex initialization needed</td>
+</tr>
+</tbody></table>
+<p><strong>Example</strong>:</p>
+<pre><code class="language-java">// @Component — you own the class
+@Component
+public class OrderValidator { ... }
+
+// @Bean — configuring a third-party library object
+@Configuration
+public class KafkaConfig {
+    @Bean
+    public KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafkaTemplate(ProducerFactory&lt;String, OrderCreatedEvent&gt; pf) {
+        return new KafkaTemplate&lt;&gt;(pf);  // can&#39;t annotate KafkaTemplate itself
+    }
+}
+</code></pre>
+<p><strong>Both</strong> result in Spring-managed singleton beans (by default). <code>@Bean</code> methods in <code>@Configuration</code> classes are proxied by CGLIB to ensure singleton semantics even when called directly.</p>
+<hr>
+<h2>Q13 — What is <code>@Profile</code> and how do you use it for environment-specific beans? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@Profile</code> activates beans only when a specific profile is active. Use it to provide different implementations per environment.</p>
+<pre><code class="language-java">@Service
+@Profile(&quot;!test&quot;)
+public class RealPaymentGateway implements PaymentGateway { ... }
+
+@Service
+@Profile(&quot;test&quot;)
+public class MockPaymentGateway implements PaymentGateway { ... }
+</code></pre>
+<p><strong>Activation</strong>:</p>
+<ul>
+<li><code>application.yml</code>: <code>spring.profiles.active: dev</code></li>
+<li>JVM arg: <code>-Dspring.profiles.active=prod</code></li>
+<li>Environment variable: <code>SPRING_PROFILES_ACTIVE=prod</code></li>
+</ul>
+<p><strong>Profile-specific properties</strong>: <code>application-dev.yml</code> overrides <code>application.yml</code> when <code>dev</code> profile is active.</p>
+<p><strong>This system</strong>: <code>application-test.yml</code> disables Kafka auto-startup and uses <code>EmbeddedKafkaBroker</code> in tests.</p>
+<hr>
+<h2>Q14 — How does Spring Boot handle externalized configuration and what is the property precedence order? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Spring Boot loads configuration from many sources. Priority (higher overrides lower):</p>
+<ol>
+<li>Command-line arguments (<code>--server.port=9090</code>)</li>
+<li><code>SPRING_APPLICATION_JSON</code> env var (inline JSON)</li>
+<li>OS environment variables (<code>SERVER_PORT=9090</code>)</li>
+<li>JVM system properties (<code>-Dserver.port=9090</code>)</li>
+<li><code>application.properties</code> / <code>application.yml</code> in current directory</li>
+<li>Profile-specific properties (<code>application-prod.yml</code>) in JAR</li>
+<li>Default <code>application.properties</code> / <code>application.yml</code> in JAR</li>
+<li><code>@PropertySource</code> annotations</li>
+<li>Default values in <code>@Value</code></li>
+</ol>
+<p><strong>Kubernetes/Docker</strong>: Inject sensitive config (DB passwords, API keys) via environment variables or Kubernetes Secrets — they override the <code>application.yml</code> defaults without modifying the JAR.</p>
+<p><strong>This system</strong>: DB credentials and Kafka bootstrap are injected via Docker Compose environment variables, overriding <code>application.yml</code> defaults.</p>
+<hr>
+<h2>Q15 — What is Spring AOP and how is it used in Spring Boot? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Aspect-Oriented Programming (AOP) allows cross-cutting concerns (logging, transactions, security, caching) to be modularized and applied declaratively without modifying business logic.</p>
+<p><strong>Key concepts</strong>:</p>
+<ul>
+<li><strong>Aspect</strong>: The class containing cross-cutting logic.</li>
+<li><strong>Join point</strong>: A method execution point where the aspect can intercept.</li>
+<li><strong>Advice</strong>: When the aspect runs: <code>@Before</code>, <code>@After</code>, <code>@AfterReturning</code>, <code>@AfterThrowing</code>, <code>@Around</code>.</li>
+<li><strong>Pointcut</strong>: Expression selecting which join points to intercept.</li>
+</ul>
+<p><strong>Example — execution time logging</strong>:</p>
+<pre><code class="language-java">@Aspect
+@Component
+public class PerformanceAspect {
+    @Around(&quot;@annotation(com.ecommerce.Monitored)&quot;)
+    public Object logTime(ProceedingJoinPoint pjp) throws Throwable {
+        long start = System.currentTimeMillis();
+        Object result = pjp.proceed();
+        log.info(&quot;{} took {} ms&quot;, pjp.getSignature().getName(), System.currentTimeMillis() - start);
+        return result;
+    }
+}
+</code></pre>
+<p><strong>Spring uses AOP internally</strong>: <code>@Transactional</code>, <code>@Cacheable</code>, <code>@Async</code>, <code>@Retryable</code>, <code>@Secured</code> are all implemented as AOP aspects.</p>
+<p><strong>Limitation</strong>: Spring AOP only intercepts Spring-managed bean method calls. It cannot intercept <code>private</code> methods or calls within the same bean (self-invocation bypasses the proxy).</p>
+<hr>
+<h2>Q16 — What is <code>@Cacheable</code> and how does it work with Redis? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>@Cacheable</code> marks a method whose result should be cached. On first call, the method executes and the result is stored in the cache. On subsequent calls with the same key, the cached value is returned without executing the method.</p>
+<pre><code class="language-java">@Service
+public class ProductService {
+    @Cacheable(value = &quot;products&quot;, key = &quot;#id&quot;, unless = &quot;#result == null&quot;)
+    public ProductDto getProduct(UUID id) {
+        return productRepo.findById(id).map(this::toDto).orElse(null);
+    }
+
+    @CacheEvict(value = &quot;products&quot;, key = &quot;#product.id&quot;)
+    public void updateProduct(Product product) {
+        productRepo.save(product);
+    }
+}
+</code></pre>
+<p><strong>Redis integration</strong>: Configure <code>RedisCacheManager</code> with TTL:</p>
+<pre><code class="language-java">@Bean
+public RedisCacheManager cacheManager(RedisConnectionFactory factory) {
+    RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
+        .entryTtl(Duration.ofSeconds(600))
+        .serializeValuesWith(RedisSerializationContext.SerializationPair
+            .fromSerializer(new GenericJackson2JsonRedisSerializer()));
+    return RedisCacheManager.builder(factory).cacheDefaults(config).build();
+}
+</code></pre>
+<p><strong>This system</strong>: Uses manual <code>RedisTemplate</code> instead of <code>@Cacheable</code> for finer control over serialization and the <code>X-Cache</code> header.</p>
+<hr>
+<h2>Q17 — What is <code>@Async</code> and what are its pitfalls? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>@Async</code> runs a method in a separate thread (thread pool) so the caller doesn&#39;t block.</p>
+<pre><code class="language-java">@Async
+@Transactional
+public CompletableFuture&lt;Void&gt; sendNotificationEmail(String userId) {
+    emailClient.send(...);
+    return CompletableFuture.completedFuture(null);
+}
+</code></pre>
+<p><strong>Enable</strong>: <code>@EnableAsync</code> on a configuration class.</p>
+<p><strong>Pitfalls</strong>:</p>
+<ol>
+<li><strong>Self-invocation</strong>: Calling an <code>@Async</code> method from within the same bean skips the proxy → runs synchronously.</li>
+<li><strong>Transaction boundary</strong>: <code>@Async</code> creates a new thread outside the caller&#39;s transaction context. Use <code>@Transactional</code> on the async method itself with <code>REQUIRES_NEW</code> if persistence is needed.</li>
+<li><strong>Exception handling</strong>: Exceptions in async void methods are swallowed unless you configure <code>AsyncUncaughtExceptionHandler</code>.</li>
+<li><strong>Thread pool exhaustion</strong>: Default pool is <code>SimpleAsyncTaskExecutor</code> (creates new threads unboundedly). Always configure a <code>ThreadPoolTaskExecutor</code> with bounded queue.</li>
+</ol>
+<hr>
+<h2>Q18 — What is Micrometer and how does it integrate with Spring Boot metrics? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Micrometer is a metrics instrumentation library — a vendor-neutral facade over monitoring systems (Prometheus, Datadog, CloudWatch, etc.). Spring Boot auto-configures Micrometer and publishes JVM, HTTP, DB, and Kafka metrics.</p>
+<p><strong>Built-in metrics</strong> (exposed at <code>/actuator/prometheus</code>):</p>
+<ul>
+<li><code>http.server.requests</code> — request count, latency by endpoint and status code</li>
+<li><code>jvm.memory.used</code> — heap and non-heap usage</li>
+<li><code>kafka.consumer.records.lag.avg</code> — consumer lag</li>
+<li><code>spring.data.repository.invocations</code> — JPA repository call times</li>
+<li><code>hikaricp.connections.active</code> — DB connection pool</li>
+</ul>
+<p><strong>Custom metrics</strong>:</p>
+<pre><code class="language-java">@Autowired
+MeterRegistry registry;
+
+Counter orderCounter = Counter.builder(&quot;orders.placed&quot;)
+    .tag(&quot;status&quot;, &quot;success&quot;)
+    .register(registry);
+
+orderCounter.increment();
+</code></pre>
+<p><strong>This system</strong>: Uses Micrometer with Zipkin for distributed tracing. All services include <code>spring-boot-starter-actuator</code> and <code>micrometer-tracing-bridge-otel</code>.</p>
+<hr>
+<h2>Q19 — What is distributed tracing and how does Zipkin work with Spring Boot? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Distributed tracing tracks a request as it propagates across microservices. Each request is assigned a <strong>Trace ID</strong>; each service call within the trace is a <strong>Span</strong> with its own start/end timestamps and metadata.</p>
+<p><strong>Spring Boot integration</strong>:</p>
+<ul>
+<li><code>micrometer-tracing-bridge-otel</code>: Instruments HTTP requests, Kafka messages, DB queries.</li>
+<li><code>opentelemetry-exporter-zipkin</code>: Sends spans to Zipkin.</li>
+<li>Auto-propagates <code>traceparent</code> / <code>b3</code> headers in HTTP requests and Kafka message headers.</li>
+</ul>
+<pre><code class="language-yaml">management:
+  tracing:
+    sampling:
+      probability: 1.0   # 100% in dev; use 0.1 (10%) in prod
+spring:
+  zipkin:
+    base-url: http://zipkin:9411
+</code></pre>
+<p><strong>How it works</strong>:</p>
+<ol>
+<li>API Gateway receives <code>POST /orders</code> → generates <code>traceId=abc123</code>, <code>spanId=111</code>.</li>
+<li>Forwards to order-service with <code>traceparent: 00-abc123-111-01</code> header.</li>
+<li>order-service creates child span <code>spanId=222</code>, sends Kafka message with trace header.</li>
+<li>payment-service picks up trace from Kafka header, creates child span <code>spanId=333</code>.</li>
+<li>All spans visible in Zipkin UI as a timeline for <code>traceId=abc123</code>.</li>
+</ol>
+<hr>
+<h2>Q20 — How does Spring Boot Devtools improve developer productivity? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Boot Devtools provides automatic application restart, LiveReload, and development-optimized defaults:</p>
+<p><strong>Auto-restart</strong>: When classpath files change (compiled classes), Devtools restarts the app using two class loaders — base classloader (unchanged dependencies) and restart classloader (your code). Restart is ~10× faster than a full cold start.</p>
+<p><strong>LiveReload</strong>: Triggers browser refresh on static resource changes.</p>
+<p><strong>Development-optimized defaults</strong>:</p>
+<ul>
+<li>Disables template caching (<code>spring.thymeleaf.cache=false</code>).</li>
+<li>Enables full exception stack traces in error pages.</li>
+<li>Remote debugging support.</li>
+</ul>
+<p><strong>Exclusions</strong>: Devtools is automatically excluded from production JARs (<code>&lt;optional&gt;true&lt;/optional&gt;</code> in POM) and doesn&#39;t activate when running from a fully packaged JAR.</p>
+<hr>
+<h2>Q21 — What is the difference between <code>@RestController</code> and <code>@Controller</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<ul>
+<li><strong><code>@Controller</code></strong>: Marks a class as a Spring MVC controller. Handler methods return view names (resolved by <code>ViewResolver</code>) or <code>ModelAndView</code> objects. Used for server-side rendered HTML.</li>
+<li><strong><code>@RestController</code></strong>: <code>@Controller</code> + <code>@ResponseBody</code>. Handler methods return data objects serialized directly to HTTP response body (JSON/XML via <code>HttpMessageConverter</code>). Used for REST APIs.</li>
+</ul>
+<pre><code class="language-java">@RestController
+@RequestMapping(&quot;/api/products&quot;)
+public class ProductController {
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;ProductDto&gt; getProduct(@PathVariable UUID id) {
+        return ResponseEntity.ok(productService.getProduct(id));
+    }
+}
+</code></pre>
+<p>Without <code>@ResponseBody</code> (or <code>@RestController</code>), returning <code>ProductDto</code> would cause Spring to look for a view named <code>productDto</code> — failing with 404.</p>
+<hr>
+<h2>Q22 — What is <code>ResponseEntity</code> and when should you use it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>ResponseEntity&lt;T&gt;</code> gives full control over the HTTP response: status code, headers, and body.</p>
+<pre><code class="language-java">// Return 200 with body
+return ResponseEntity.ok(product);
+
+// Return 201 Created with Location header
+return ResponseEntity.created(URI.create(&quot;/products/&quot; + product.getId())).body(product);
+
+// Return 404
+return ResponseEntity.notFound().build();
+
+// Custom headers
+return ResponseEntity
+    .ok()
+    .header(&quot;X-Cache&quot;, &quot;HIT&quot;)
+    .body(product);
+</code></pre>
+<p><strong>vs. returning <code>T</code> directly</strong>: Returning <code>T</code> directly implies 200 OK with default headers — fine for simple cases. Use <code>ResponseEntity</code> when you need custom status codes, headers (e.g., <code>Location</code>, <code>X-Cache</code>), or conditional responses.</p>
+<p><strong>This system</strong>: <code>product-service</code> returns <code>ResponseEntity</code> to set <code>X-Cache: HIT/MISS</code> header.</p>
+<hr>
+<h2>Q23 — What is <code>@ControllerAdvice</code> and how do you build a global exception handler? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@ControllerAdvice</code> (or <code>@RestControllerAdvice</code>) defines cross-cutting exception handling for all controllers in one place, avoiding repeated try-catch blocks.</p>
+<pre><code class="language-java">@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleNotFound(ResourceNotFoundException ex) {
+        return new ErrorResponse(&quot;NOT_FOUND&quot;, ex.getMessage());
+    }
+
+    @ExceptionHandler(ValidationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleValidation(ValidationException ex) {
+        return new ErrorResponse(&quot;VALIDATION_ERROR&quot;, ex.getMessage());
+    }
+
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public ErrorResponse handleGeneric(Exception ex) {
+        log.error(&quot;Unexpected error&quot;, ex);
+        return new ErrorResponse(&quot;INTERNAL_ERROR&quot;, &quot;An unexpected error occurred&quot;);
+    }
+}
+</code></pre>
+<p><strong>Important</strong>: Never expose internal exception messages (stack traces, SQL errors) to clients — security risk (information disclosure). Log internally; return safe, generic messages externally.</p>
+<hr>
+<h2>Q24 — What is Spring Validation and how does Bean Validation work with Spring Boot? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Boot integrates Jakarta Bean Validation (Hibernate Validator) for declarative input validation.</p>
+<p><strong>Annotate DTO</strong>:</p>
+<pre><code class="language-java">public class CreateOrderRequest {
+    @NotNull
+    @Size(min = 1, max = 50)
+    private List&lt;@NotNull UUID&gt; productIds;
+
+    @Positive
+    private int quantity;
+
+    @Email
+    private String customerEmail;
+}
+</code></pre>
+<p><strong>Enable in controller</strong>:</p>
+<pre><code class="language-java">@PostMapping(&quot;/orders&quot;)
+public ResponseEntity&lt;Order&gt; createOrder(@Valid @RequestBody CreateOrderRequest req) {
+    ...
+}
+</code></pre>
+<p>If validation fails, Spring throws <code>MethodArgumentNotValidException</code> → handle in <code>@RestControllerAdvice</code> to return 400 with field-level errors.</p>
+<p><strong>Custom validators</strong>: Implement <code>ConstraintValidator&lt;YourAnnotation, YourType&gt;</code> and annotate with <code>@Constraint(validatedBy = ...)</code>.</p>
+<hr>
+<h2>Q25 — How does Spring Boot handle database migrations? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Spring Boot integrates <strong>Flyway</strong> and <strong>Liquibase</strong> for database schema migration management.</p>
+<p><strong>Flyway</strong> (used in this system):</p>
+<ul>
+<li>SQL migration scripts named <code>V{version}__{description}.sql</code> in <code>classpath:db/migration/</code>.</li>
+<li>Flyway tracks applied migrations in <code>flyway_schema_history</code> table.</li>
+<li>On app startup, Flyway checks for new scripts and applies them in version order.</li>
+<li><code>spring.flyway.enabled=true</code> (auto-configured when Flyway is on classpath).</li>
+</ul>
+<pre><code class="language-sql">-- V1__create_orders_table.sql
+CREATE TABLE orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT &#39;PENDING&#39;,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- V2__add_outbox_table.sql
+CREATE TABLE outbox (
+    id BIGSERIAL PRIMARY KEY,
+    event_type VARCHAR(100) NOT NULL,
+    payload TEXT NOT NULL,
+    published BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+</code></pre>
+<p><strong>Benefits</strong>: Version-controlled schema changes, reproducible DB state across environments, CI/CD integration.</p>
+<hr>
+<h2>Q26 — What is Spring&#39;s event system and how does <code>ApplicationEventPublisher</code> work? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Spring has a built-in event bus for decoupled intra-process communication. Components publish events; listeners react without the publisher knowing who&#39;s listening.</p>
+<p><strong>Publish</strong>:</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+    @Autowired
+    private ApplicationEventPublisher publisher;
+
+    @Transactional
+    public Order placeOrder(OrderRequest req) {
+        Order order = orderRepo.save(new Order(req));
+        publisher.publishEvent(new OrderPlacedEvent(this, order.getId()));
+        return order;
+    }
+}
+</code></pre>
+<p><strong>Listen</strong>:</p>
+<pre><code class="language-java">@Component
+public class OrderAuditListener {
+    @EventListener
+    @Async
+    public void onOrderPlaced(OrderPlacedEvent event) {
+        auditLog.record(&quot;Order placed: &quot; + event.getOrderId());
+    }
+}
+</code></pre>
+<p><strong>Transactional listeners</strong>: <code>@TransactionalEventListener(phase = AFTER_COMMIT)</code> runs only after the publishing transaction commits — prevents sending emails for orders that were rolled back.</p>
+<p><strong>vs. Kafka</strong>: ApplicationEvents are in-process only. Use Kafka for inter-service communication, Spring events for intra-service decoupling.</p>
+<hr>
+<h2>Q27 — How do you configure and tune the Spring Boot embedded Tomcat? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Embedded Tomcat is configured via <code>server.*</code> properties or programmatically via <code>WebServerFactoryCustomizer</code>.</p>
+<p><strong>Common tunings</strong>:</p>
+<pre><code class="language-yaml">server:
+  port: 8083
+  tomcat:
+    max-threads: 200           # max request handling threads (default 200)
+    min-spare-threads: 10      # always-alive threads
+    accept-count: 100          # queue size when all threads busy
+    connection-timeout: 20000  # ms to wait for request data
+    max-connections: 10000     # max concurrent TCP connections
+  compression:
+    enabled: true
+    mime-types: application/json,text/plain
+    min-response-size: 2048
+</code></pre>
+<p><strong>Thread pool sizing</strong>:</p>
+<ul>
+<li>For I/O-bound services (most microservices): <code>max-threads = 2 × CPU cores × (1 + wait_time/compute_time)</code>.</li>
+<li>With Java 21 virtual threads, this ceiling largely disappears — virtual threads handle millions of concurrent requests.</li>
+</ul>
+<p><strong>This system</strong>: Default configuration. With Java 21 virtual threads enabled (<code>spring.threads.virtual.enabled=true</code>), Tomcat tasks use virtual threads — dramatically increasing concurrency.</p>
+<hr>
+<h2>Q28 — What is the difference between <code>@Scheduled</code> and a Quartz job in Spring? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>@Scheduled</code></th>
+<th>Quartz Scheduler</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Setup</td>
+<td><code>@EnableScheduling</code> + annotation</td>
+<td>Separate library, config, DB tables</td>
+</tr>
+<tr>
+<td>Distributed</td>
+<td>No — runs on every instance</td>
+<td>Yes — Job store in DB, single execution</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>No — lost on restart</td>
+<td>Yes — jobs survive restarts</td>
+</tr>
+<tr>
+<td>Clustering</td>
+<td>No</td>
+<td>Yes — built-in lock-based clustering</td>
+</tr>
+<tr>
+<td>Cron support</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Dynamic scheduling</td>
+<td>No — fixed at startup</td>
+<td>Yes — add/remove jobs at runtime</td>
+</tr>
+</tbody></table>
+<p><strong><code>@Scheduled</code></strong> is ideal for simple, single-instance tasks:</p>
+<pre><code class="language-java">@Scheduled(fixedDelay = 100)
+public void publishOutboxEvents() {
+    outboxPublisher.publishPendingEvents();
+}
+</code></pre>
+<p><strong>This system</strong>: Uses <code>@Scheduled</code> for <code>OutboxPublisher</code> (100 ms fixed delay). Acceptable for single-pod deployment. For multi-pod: add a Redis distributed lock to prevent duplicate publishing (covered in Redis Q9).</p>
+<hr>
+<h2>Q29 — How does Spring Security work and what is the filter chain? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Spring Security intercepts requests via a chain of <code>SecurityFilterChain</code> filters registered with the servlet container. Filters execute in order on every request.</p>
+<p><strong>Key filters</strong> (in order):</p>
+<ol>
+<li><code>SecurityContextPersistenceFilter</code>: Loads security context from session.</li>
+<li><code>UsernamePasswordAuthenticationFilter</code>: Processes form login.</li>
+<li><code>BearerTokenAuthenticationFilter</code>: Extracts and validates JWT bearer tokens.</li>
+<li><code>ExceptionTranslationFilter</code>: Converts <code>AccessDeniedException</code> → 403, <code>AuthenticationException</code> → 401.</li>
+<li><code>FilterSecurityInterceptor</code>: Enforces authorization rules (<code>hasRole</code>, <code>hasAuthority</code>).</li>
+</ol>
+<p><strong>Configuration (Spring Security 6 / Spring Boot 3)</strong>:</p>
+<pre><code class="language-java">@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    return http
+        .csrf(AbstractHttpConfigurer::disable)   // REST APIs use JWT, not cookies
+        .sessionManagement(s -&gt; s.sessionCreationPolicy(STATELESS))
+        .authorizeHttpRequests(auth -&gt; auth
+            .requestMatchers(&quot;/auth/**&quot;).permitAll()
+            .requestMatchers(&quot;/admin/**&quot;).hasRole(&quot;ADMIN&quot;)
+            .anyRequest().authenticated()
+        )
+        .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+        .build();
+}
+</code></pre>
+<p><strong>This system</strong>: <code>api-gateway</code> uses Spring Cloud Gateway&#39;s <code>SessionValidationFilter</code> (custom WebFilter) to validate JWT via Redis, injecting user context headers downstream. Individual services trust <code>X-User-Id</code> headers (no re-validation needed).</p>
+<hr>
+<h2>Q30 — How do you write integration tests for a Spring Boot service with Testcontainers? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Testcontainers spins up real Docker containers for dependencies (PostgreSQL, Redis, Kafka) in tests, providing production-equivalent behavior without mocking.</p>
+<pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
+@Testcontainers
+class OrderServiceIntegrationTest {
+
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;)
+        .withDatabaseName(&quot;orders_test&quot;);
+
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;));
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        registry.add(&quot;spring.datasource.url&quot;, postgres::getJdbcUrl);
+        registry.add(&quot;spring.datasource.username&quot;, postgres::getUsername);
+        registry.add(&quot;spring.datasource.password&quot;, postgres::getPassword);
+        registry.add(&quot;spring.kafka.bootstrap-servers&quot;, kafka::getBootstrapServers);
+    }
+
+    @Autowired
+    private TestRestTemplate restTemplate;
+
+    @Test
+    void shouldPlaceOrderAndPublishEvent() {
+        ResponseEntity&lt;OrderDto&gt; response = restTemplate.postForEntity(&quot;/orders&quot;, new CreateOrderRequest(...), OrderDto.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        // ... await Kafka message
+    }
+}
+</code></pre>
+<p><strong><code>@DynamicPropertySource</code></strong>: Injects container-specific connection details into Spring&#39;s environment, overriding <code>application.yml</code> at runtime.</p>
+<p><strong>This system</strong>: All per-service integration tests use this pattern. See <code>e2e-tests</code> module for full 14-container stack tests.</p>
+
+</main>
+</body>
+</html>

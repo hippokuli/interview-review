@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Redis — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Redis — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses Redis 7 for three distinct patterns: (1) <strong>session store</strong> — user-service writes <code>session:{jwt}</code> on login; api-gateway reads on every request; (2) <strong>cache-aside</strong> — product-service caches <code>product:{uuid}</code> with 600 s TTL; (3) <strong>rate limiting</strong> — Spring Cloud Gateway token-bucket rate limiter. A Caffeine in-memory cache (60 s, 10k entries) provides resilience when Redis is unavailable.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is Redis and what makes it different from a relational database? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Redis (Remote Dictionary Server) is an in-memory data structure store that can act as a cache, database, message broker, and queue. Unlike relational databases:</p>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Redis</th>
+<th>Relational DB</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Storage</td>
+<td>Primary: RAM (optional disk persistence)</td>
+<td>Primary: Disk</td>
+</tr>
+<tr>
+<td>Data model</td>
+<td>Key-value with rich types (string, hash, list, set, sorted set, stream)</td>
+<td>Tables with rows and columns</td>
+</tr>
+<tr>
+<td>Query language</td>
+<td>Commands per data type</td>
+<td>SQL</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>Sub-millisecond</td>
+<td>1–100 ms (disk I/O dependent)</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>Optional (RDB snapshots, AOF log)</td>
+<td>Always durable</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>MULTI/EXEC (limited)</td>
+<td>ACID full</td>
+</tr>
+</tbody></table>
+<p><strong>Use case</strong>: Redis excels as a complement to a relational database — store frequently read, rarely changed data in Redis for microsecond latency; store authoritative data in PostgreSQL.</p>
+<hr>
+<h2>Q2 — What is the cache-aside (lazy loading) pattern? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Cache-aside means the application code manages cache population, not the database or cache infrastructure.</p>
+<p><strong>Flow</strong>:</p>
+<ol>
+<li>Application checks cache for the data.</li>
+<li><strong>Cache HIT</strong>: Return data from cache immediately.</li>
+<li><strong>Cache MISS</strong>: Fetch from the database, write to cache with TTL, return data.</li>
+<li>On update: Write to database, then invalidate (or update) cache.</li>
+</ol>
+<pre><code class="language-java">// product-service: ProductService.java
+public ProductDto getProduct(UUID id) {
+    String cached = redisTemplate.opsForValue().get(&quot;product:&quot; + id);
+    if (cached != null) {
+        return objectMapper.readValue(cached, ProductDto.class); // HIT
+    }
+    ProductDto product = productRepository.findById(id).orElseThrow();
+    redisTemplate.opsForValue().set(&quot;product:&quot; + id, serialize(product), Duration.ofSeconds(600));
+    return product; // MISS → populated
+}
+</code></pre>
+<p><strong>This system</strong>: <code>product-service</code> sets <code>X-Cache: HIT</code> or <code>X-Cache: MISS</code> response header for observability.</p>
+<hr>
+<h2>Q3 — What is a Redis TTL and why is it important? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+TTL (Time-To-Live) is the expiration time for a Redis key in seconds. When the TTL expires, Redis automatically deletes the key.</p>
+<p><strong>Why it matters</strong>:</p>
+<ul>
+<li><strong>Cache staleness control</strong>: Ensures stale product prices or user sessions don&#39;t persist indefinitely.</li>
+<li><strong>Memory management</strong>: Prevents unbounded memory growth; Redis reclaims expired key space.</li>
+<li><strong>Session expiry</strong>: User sessions must expire for security; TTL enforces this without a cleanup job.</li>
+</ul>
+<p><strong>Commands</strong>:</p>
+<pre><code>SET session:abc123 {...} EX 1800    # set with 1800s TTL
+EXPIRE session:abc123 1800          # set TTL on existing key
+TTL session:abc123                  # check remaining TTL (-2 = expired/not found)
+PERSIST session:abc123              # remove TTL (make persistent)
+</code></pre>
+<p><strong>This system</strong>: Sessions use 1800 s (30 min) TTL matching JWT expiry. Products use 600 s TTL.</p>
+<hr>
+<h2>Q4 — What Redis data types do you know and when would you use each? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Use Cases</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>String</strong></td>
+<td>Simple key-value: session data, cached objects (JSON), counters (<code>INCR</code>)</td>
+</tr>
+<tr>
+<td><strong>Hash</strong></td>
+<td>Store object fields individually: user profile <code>HSET user:1 name &quot;Alice&quot; email &quot;...&quot;</code></td>
+</tr>
+<tr>
+<td><strong>List</strong></td>
+<td>Queues (LPUSH/RPOP), activity feeds, recent items</td>
+</tr>
+<tr>
+<td><strong>Set</strong></td>
+<td>Unique members: tags, user follows, deduplication</td>
+</tr>
+<tr>
+<td><strong>Sorted Set</strong></td>
+<td>Leaderboards, priority queues, range queries by score</td>
+</tr>
+<tr>
+<td><strong>Stream</strong></td>
+<td>Event log, producer-consumer queues with consumer groups</td>
+</tr>
+<tr>
+<td><strong>Bitmap</strong></td>
+<td>User activity tracking (DAU/MAU) with minimal memory</td>
+</tr>
+<tr>
+<td><strong>HyperLogLog</strong></td>
+<td>Approximate unique counts (cardinality)</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Strings for session store and product cache. The rate limiter uses a Sorted Set (Spring&#39;s <code>RedisRateLimiter</code> uses <code>ZADD</code>/<code>ZREMRANGEBYSCORE</code> internally for the token bucket).</p>
+<hr>
+<h2>Q5 — What is Redis eviction and how do you configure it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+When Redis reaches its <code>maxmemory</code> limit, it must decide what to do with new writes. The <code>maxmemory-policy</code> setting controls the eviction strategy:</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>noeviction</code></td>
+<td>Return error on write; never evict (default for persistence)</td>
+</tr>
+<tr>
+<td><code>allkeys-lru</code></td>
+<td>Evict least recently used keys across all keys</td>
+</tr>
+<tr>
+<td><code>volatile-lru</code></td>
+<td>Evict LRU among keys with TTL set</td>
+</tr>
+<tr>
+<td><code>allkeys-lfu</code></td>
+<td>Evict least frequently used (Redis 4+)</td>
+</tr>
+<tr>
+<td><code>allkeys-random</code></td>
+<td>Evict random key</td>
+</tr>
+<tr>
+<td><code>volatile-ttl</code></td>
+<td>Evict key with shortest remaining TTL</td>
+</tr>
+</tbody></table>
+<p><strong>Cache configuration</strong>: Use <code>allkeys-lru</code> so Redis automatically evicts cold cache entries when full, keeping hot data in memory.</p>
+<p><strong>Session store configuration</strong>: Use <code>noeviction</code> or <code>volatile-lru</code> so active sessions are never silently dropped — users should be logged out explicitly.</p>
+<hr>
+<h2>Q6 — What is the difference between Redis <code>SET</code>, <code>SETEX</code>, <code>SETNX</code>, and <code>SET ... NX EX</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SET key value</code></td>
+<td>Set unconditionally</td>
+</tr>
+<tr>
+<td><code>SETEX key seconds value</code></td>
+<td>Set with TTL (older API)</td>
+</tr>
+<tr>
+<td><code>SETNX key value</code></td>
+<td>Set only if key does NOT exist (atomic)</td>
+</tr>
+<tr>
+<td><code>SET key value NX EX seconds</code></td>
+<td>Set only if NOT exists + TTL (modern, atomic)</td>
+</tr>
+<tr>
+<td><code>SET key value XX EX seconds</code></td>
+<td>Set only if EXISTS + TTL</td>
+</tr>
+</tbody></table>
+<p><strong><code>SET ... NX EX</code> is the correct distributed lock primitive</strong>:</p>
+<pre><code>SET lock:order-123 &quot;worker-a&quot; NX EX 30
+</code></pre>
+<p>If this returns <code>OK</code>, you hold the lock for 30 s. If it returns nil, another process holds it. This atomically combines the existence check and TTL in a single command — avoiding the TOCTOU race of <code>SETNX</code> + <code>EXPIRE</code>.</p>
+<hr>
+<h2>Q7 — How does Redis handle persistence and what are the trade-offs of RDB vs AOF? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<p><strong>RDB (Redis Database) Snapshots</strong>:</p>
+<ul>
+<li>Writes a point-in-time binary snapshot of the dataset to disk at configured intervals.</li>
+<li>Fast restart (loads binary dump).</li>
+<li>Risk: data since last snapshot is lost on crash.</li>
+<li>Use: Backup, fast restart for cache workloads.</li>
+</ul>
+<p><strong>AOF (Append-Only File)</strong>:</p>
+<ul>
+<li>Logs every write command to a file. On restart, replays the log.</li>
+<li><code>appendfsync always</code>: Sync to disk after every command — durable but slow.</li>
+<li><code>appendfsync everysec</code>: Sync once per second — at most 1 second of data loss.</li>
+<li><code>appendfsync no</code>: Let OS decide — fastest, up to seconds of data loss.</li>
+<li>Use: Session stores, financial data where losing writes is unacceptable.</li>
+</ul>
+<p><strong>Combined</strong>: Use both — RDB for fast restarts, AOF for durability. Redis will use AOF for recovery if both exist.</p>
+<p><strong>This system</strong>: Docker development uses RDB. Production session store would need AOF <code>everysec</code>.</p>
+<hr>
+<h2>Q8 — What is a Redis pipeline and when should you use it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A pipeline batches multiple Redis commands into a single network round-trip. Instead of sending N commands and waiting for N replies, you send all N commands at once and receive all N replies together.</p>
+<pre><code class="language-java">// Without pipeline: N round-trips
+for (String id : productIds) {
+    redisTemplate.opsForValue().get(&quot;product:&quot; + id);
+}
+
+// With pipeline: 1 round-trip
+List&lt;Object&gt; results = redisTemplate.executePipelined(connection -&gt; {
+    for (String id : productIds) {
+        connection.get((&quot;product:&quot; + id).getBytes());
+    }
+    return null;
+});
+</code></pre>
+<p><strong>When to use</strong>:</p>
+<ul>
+<li>Bulk cache reads (product listing page loading 20 products).</li>
+<li>Batch writes on startup or data migration.</li>
+</ul>
+<p><strong>When NOT to use</strong>:</p>
+<ul>
+<li>When each command&#39;s result is needed to decide the next command (use Lua script instead).</li>
+</ul>
+<hr>
+<h2>Q9 — What is a distributed lock and how is it implemented in Redis? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A distributed lock prevents multiple processes from concurrently executing a critical section. Redis is a common choice because it&#39;s fast, atomic, and shared across services.</p>
+<p><strong>Basic implementation (Redlock for single instance)</strong>:</p>
+<pre><code>SET lock:{resource} {unique_id} NX EX {timeout}
+</code></pre>
+<ul>
+<li><code>NX</code>: Only set if key doesn&#39;t exist (atomic test-and-set).</li>
+<li><code>EX {timeout}</code>: Auto-release lock if the holder crashes.</li>
+<li><code>{unique_id}</code>: UUID per lock acquisition to prevent releasing another holder&#39;s lock.</li>
+</ul>
+<p><strong>Release</strong> (Lua script for atomic check-and-delete):</p>
+<pre><code class="language-lua">if redis.call(&quot;get&quot;, KEYS[1]) == ARGV[1] then
+    return redis.call(&quot;del&quot;, KEYS[1])
+else
+    return 0
+end
+</code></pre>
+<p><strong>Redlock</strong> (multi-node algorithm by Redis author): Acquire lock on majority of N (≥3) independent Redis nodes. A lock is valid if acquired on the majority within TTL/2 time.</p>
+<p><strong>This system</strong>: <code>OutboxPublisher</code> uses a single-node lock to prevent multiple pods from double-publishing outbox events simultaneously.</p>
+<hr>
+<h2>Q10 — How does Spring&#39;s <code>RedisRateLimiter</code> work and what algorithm does it use? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Spring Cloud Gateway&#39;s <code>RedisRateLimiter</code> implements the <strong>token bucket algorithm</strong> using a Lua script executed atomically on Redis.</p>
+<p><strong>Token bucket concept</strong>:</p>
+<ul>
+<li>A bucket holds up to <code>replenishRate × burstCapacity</code> tokens.</li>
+<li>Tokens are added at <code>replenishRate</code> per second.</li>
+<li>Each request consumes 1 token. Request is allowed if bucket has ≥1 token; denied (429) if empty.</li>
+</ul>
+<p><strong>Lua script</strong> (executed atomically):</p>
+<ol>
+<li>Compute elapsed time since last request using Redis <code>TIME</code>.</li>
+<li>Add <code>elapsed × replenishRate</code> tokens to the bucket.</li>
+<li>Cap at <code>burstCapacity</code>.</li>
+<li>If bucket ≥ <code>requestedTokens</code>, subtract and allow; else deny.</li>
+</ol>
+<p><strong>Redis keys</strong> (per user/IP):</p>
+<ul>
+<li><code>{prefix}.{key}.tokens</code> — current token count</li>
+<li><code>{prefix}.{key}.timestamp</code> — last refill time</li>
+</ul>
+<p><strong>This system</strong>: <code>api-gateway</code> applies rate limiting per <code>X-User-Id</code> header. Authenticated users get a higher burst capacity than anonymous requests. Redis handles this statelessly across gateway replicas.</p>
+<hr>
+<h2>Q11 — What is the N+1 cache problem and how do you solve it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The N+1 cache problem occurs when loading a list of items:</p>
+<ol>
+<li>Load a list of N IDs from the database.</li>
+<li>For each ID, check the cache individually (N round-trips).</li>
+<li>For each MISS, load from the database (N additional queries).</li>
+</ol>
+<p><strong>Solutions</strong>:</p>
+<p><strong>Multi-get (pipeline)</strong>:</p>
+<pre><code class="language-java">List&lt;String&gt; keys = ids.stream().map(id -&gt; &quot;product:&quot; + id).collect(toList());
+List&lt;Object&gt; values = redisTemplate.opsForValue().multiGet(keys); // 1 round-trip
+</code></pre>
+<p><strong>Cache warming</strong>: Pre-populate cache on startup or via an async background job.</p>
+<p><strong>Batch DB fallback</strong>: Collect all MISS keys, load from DB in a single <code>IN (...)</code> query, populate cache in a pipeline.</p>
+<pre><code class="language-java">List&lt;UUID&gt; misses = findMisses(ids, cachedValues);
+if (!misses.isEmpty()) {
+    List&lt;Product&gt; dbResults = productRepo.findAllById(misses);
+    batchCacheWrite(dbResults); // pipeline
+}
+</code></pre>
+<hr>
+<h2>Q12 — Explain Redis Sentinel vs Redis Cluster and when to use each. <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<p><strong>Redis Sentinel</strong>:</p>
+<ul>
+<li>Provides <strong>high availability</strong> for a single Redis master-replica setup.</li>
+<li>Monitors master health; if master fails, Sentinel promotes a replica automatically.</li>
+<li>Client must connect through Sentinel to discover the current master.</li>
+<li>Max dataset size = single node&#39;s RAM.</li>
+<li>Use: HA without sharding, simpler ops.</li>
+</ul>
+<p><strong>Redis Cluster</strong>:</p>
+<ul>
+<li>Provides <strong>horizontal sharding</strong> across 16,384 hash slots distributed across nodes.</li>
+<li>Each master node handles a subset of slots. Replicas provide HA per shard.</li>
+<li>Data is automatically partitioned by key hash.</li>
+<li>Multi-key operations only work if all keys map to the same slot (use hash tags <code>{tag}:key</code>).</li>
+<li>Use: Large datasets, high write throughput, horizontal scaling.</li>
+</ul>
+<p><strong>Decision criteria</strong>:</p>
+<ul>
+<li>Dataset &lt; single node RAM AND writes are moderate → Sentinel.</li>
+<li>Dataset &gt; single node RAM OR very high write throughput → Cluster.</li>
+</ul>
+<p><strong>This system</strong>: Single Redis node (development). Production would use Sentinel for HA, Cluster for scale.</p>
+<hr>
+<h2>Q13 — What is the Caffeine fallback and why is it needed alongside Redis? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Caffeine fallback is a JVM-local in-memory cache (per service instance) that stores recently validated sessions. It addresses two problems:</p>
+<p><strong>1. Redis latency</strong>: Every API Gateway request hitting Redis adds ~1 ms. With 100k req/s, Redis becomes the bottleneck.</p>
+<p><strong>2. Redis unavailability</strong>: If Redis goes down (network blip, rolling restart), ALL gateway requests would fail with 401/500 without a fallback.</p>
+<p><strong>Implementation in this system</strong>:</p>
+<pre><code class="language-java">// api-gateway: SessionValidationFilter.java
+Caffeine.newBuilder()
+    .expireAfterWrite(60, SECONDS)   // 60-second local TTL
+    .maximumSize(10_000)             // 10k concurrent sessions
+    .build();
+</code></pre>
+<p><strong>Flow</strong>:</p>
+<ol>
+<li>Check Caffeine cache → HIT: return immediately (no Redis call).</li>
+<li>Caffeine MISS → check Redis → HIT: populate Caffeine, return.</li>
+<li>Redis unavailable → serve Caffeine for up to 60 s for known sessions.</li>
+</ol>
+<p><strong>Trade-off</strong>: 60-second window where a revoked session (logout) is still accepted from Caffeine. Acceptable for most use cases; reduce TTL if stricter revocation is needed.</p>
+<hr>
+<h2>Q14 — How do Redis transactions work with <code>MULTI</code>/<code>EXEC</code> and what are their limitations? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Redis <code>MULTI</code>/<code>EXEC</code> queues commands and executes them atomically as a batch:</p>
+<pre><code>MULTI
+SET session:abc &quot;active&quot;
+INCR login_count:user:1
+EXEC  → [OK, (integer) 5]
+</code></pre>
+<p><strong>Guarantees</strong>:</p>
+<ul>
+<li>All commands execute sequentially; no other client&#39;s commands interleave.</li>
+<li>All or nothing (if <code>EXEC</code> fails due to <code>DISCARD</code>, none run).</li>
+</ul>
+<p><strong>Limitations</strong>:</p>
+<ul>
+<li>No rollback on command error: If <code>SET</code> succeeds but <code>INCR</code> fails (wrong type), the <code>SET</code> is NOT undone.</li>
+<li>No conditional logic: You cannot branch based on the result of a previous command within the transaction.</li>
+<li><code>WATCH</code> (optimistic locking): Watch keys before <code>MULTI</code>; if any watched key changes before <code>EXEC</code>, the transaction is aborted. You must retry the whole block.</li>
+</ul>
+<p><strong>Better alternative for conditional logic</strong>: Lua scripts — atomic, support branching, can read and write in the same script. Used by Spring&#39;s <code>RedisRateLimiter</code> and distributed lock release.</p>
+<hr>
+<h2>Q15 — What are common Redis memory optimization techniques? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<ol>
+<li><p><strong>Use appropriate data types</strong>: Use Hash for objects with multiple fields instead of multiple String keys.</p>
+<ul>
+<li>Bad: <code>SET user:1:name &quot;Alice&quot;</code>, <code>SET user:1:email &quot;...&quot;</code> (2 keys overhead each)</li>
+<li>Good: <code>HSET user:1 name &quot;Alice&quot; email &quot;...&quot;</code> (1 key, hash encoding if &lt;128 fields)</li>
+</ul>
+</li>
+<li><p><strong>Hash encoding thresholds</strong>: Redis uses a compact <code>ziplist</code> encoding for small hashes (&lt; <code>hash-max-ziplist-entries</code> = 128 by default) → significant memory savings.</p>
+</li>
+<li><p><strong>Set appropriate TTLs</strong>: Ensure all cache keys have TTLs to prevent unbounded growth.</p>
+</li>
+<li><p><strong>Compression at app layer</strong>: Store gzip-compressed JSON for large cached objects.</p>
+</li>
+<li><p><strong>Key naming</strong>: Short, consistent key names reduce memory overhead. Use <code>p:</code> instead of <code>product:</code> for high-volume keys.</p>
+</li>
+<li><p><strong><code>redis-memory-doctor</code></strong>: CLI tool for memory usage analysis and optimization suggestions.</p>
+</li>
+<li><p><strong><code>OBJECT ENCODING key</code></strong>: Inspect actual encoding to verify optimization strategies are effective.</p>
+</li>
+</ol>
+<hr>
+<h2>Q16 — How would you handle cache stampede (thundering herd) in Redis? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A cache stampede occurs when many requests simultaneously find the same cache key expired, all go to the database concurrently, and all try to repopulate the cache at the same time — overwhelming the database.</p>
+<p><strong>Solutions</strong>:</p>
+<p><strong>1. Probabilistic early expiration</strong>:
+Before the TTL actually expires, a small fraction of requests re-fetch proactively. Prevents simultaneous expiry of many requests.</p>
+<p><strong>2. Mutex / lock on MISS</strong>:</p>
+<pre><code class="language-java">String cached = redis.get(key);
+if (cached == null) {
+    boolean lockAcquired = redis.set(&quot;lock:&quot; + key, &quot;1&quot;, NX, EX, 10);
+    if (lockAcquired) {
+        cached = db.fetch(id);
+        redis.set(key, cached, EX, 600);
+        redis.del(&quot;lock:&quot; + key);
+    } else {
+        // Wait briefly and retry — another thread is populating
+        Thread.sleep(50);
+        cached = redis.get(key);
+    }
+}
+</code></pre>
+<p><strong>3. Background refresh</strong>: Serve stale data from cache while asynchronously refreshing. <code>stale-while-revalidate</code> pattern.</p>
+<p><strong>4. Jitter on TTL</strong>: Add random offset to TTL to prevent mass simultaneous expiry of related keys (e.g., TTL = 600 + random(0, 60)).</p>
+<hr>
+<h2>Q17 — How do you implement a sliding window rate limiter in Redis? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Using a Sorted Set where the score is the timestamp:</p>
+<pre><code class="language-lua">-- Lua script (atomic)
+local key = KEYS[1]          -- &quot;ratelimit:user:123&quot;
+local now = tonumber(ARGV[1]) -- current timestamp in ms
+local window = tonumber(ARGV[2]) -- window size in ms (e.g., 60000 = 1 min)
+local limit = tonumber(ARGV[3])  -- max requests per window
+
+-- Remove entries older than window
+redis.call(&quot;ZREMRANGEBYSCORE&quot;, key, 0, now - window)
+
+-- Count current requests in window
+local count = redis.call(&quot;ZCARD&quot;, key)
+
+if count &lt; limit then
+    -- Add current request
+    redis.call(&quot;ZADD&quot;, key, now, now .. math.random())
+    redis.call(&quot;EXPIRE&quot;, key, math.ceil(window / 1000))
+    return 1  -- allowed
+else
+    return 0  -- denied
+end
+</code></pre>
+<p><strong>vs. Token bucket</strong> (Spring&#39;s approach): Token bucket smooths traffic by replenishing at a constant rate. Sliding window is exact but uses more memory (stores all request timestamps). Token bucket uses O(1) memory per key.</p>
+<hr>
+<h2>Q18 — What is Redis pub/sub and how does it differ from Kafka? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Redis pub/sub is a fire-and-forget messaging channel. Publishers send messages to a channel; all current subscribers receive them.</p>
+<pre><code>SUBSCRIBE order.notifications
+PUBLISH order.notifications &quot;Order #123 shipped&quot;
+</code></pre>
+<p><strong>Key differences from Kafka</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Redis Pub/Sub</th>
+<th>Kafka</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Persistence</td>
+<td>No — missed messages are lost</td>
+<td>Yes — retained for retention period</td>
+</tr>
+<tr>
+<td>Delivery guarantee</td>
+<td>At-most-once</td>
+<td>At-least-once or exactly-once</td>
+</tr>
+<tr>
+<td>Consumer groups</td>
+<td>No — all subscribers get all messages</td>
+<td>Yes — group-based partitioned consumption</td>
+</tr>
+<tr>
+<td>Replay</td>
+<td>No</td>
+<td>Yes — seek to any offset</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>Single node (Cluster = keyslot limitations)</td>
+<td>Horizontally scalable</td>
+</tr>
+</tbody></table>
+<p><strong>Use Redis pub/sub for</strong>: Cache invalidation broadcast, real-time chat, lightweight notifications where loss is acceptable.</p>
+<p><strong>Use Kafka for</strong>: Any durable, replayable event streaming (order processing, audit logs, etc.).</p>
+<p><strong>This system</strong>: Uses Kafka for all inter-service events. Redis pub/sub is not used but would be appropriate for broadcasting cache invalidation across product-service instances.</p>
+<hr>
+<h2>Q19 — How would you implement a leaderboard with Redis? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Redis Sorted Sets are purpose-built for leaderboards. The score is the numeric value (points, sales, etc.); the member is the user identifier.</p>
+<pre><code class="language-java">// Add/update score
+redisTemplate.opsForZSet().add(&quot;leaderboard:weekly&quot;, &quot;user:123&quot;, 1500.0);
+
+// Increment score
+redisTemplate.opsForZSet().incrementScore(&quot;leaderboard:weekly&quot;, &quot;user:123&quot;, 50.0);
+
+// Get top 10 (highest score first)
+Set&lt;ZSetOperations.TypedTuple&lt;String&gt;&gt; top10 =
+    redisTemplate.opsForZSet().reverseRangeWithScores(&quot;leaderboard:weekly&quot;, 0, 9);
+
+// Get user rank (0-indexed, lowest = rank 1)
+Long rank = redisTemplate.opsForZSet().reverseRank(&quot;leaderboard:weekly&quot;, &quot;user:123&quot;);
+</code></pre>
+<p><strong>Time complexity</strong>: <code>ZADD</code> O(log N), <code>ZRANGE</code> O(log N + M). All leaderboard operations are O(log N) — extremely efficient even for millions of users.</p>
+<p><strong>This system</strong>: Not currently used, but order-service could maintain <code>orders:count:customer:{id}</code> sorted set for customer activity rankings.</p>
+<hr>
+<h2>Q20 — How do you monitor Redis in production? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Key monitoring commands and metrics:</p>
+<p><strong>Real-time monitoring</strong>:</p>
+<pre><code>redis-cli MONITOR        # stream all commands (dev only — high overhead)
+redis-cli INFO           # comprehensive stats
+redis-cli INFO memory    # memory usage, fragmentation ratio
+redis-cli INFO stats     # keyspace hits/misses, ops/sec
+redis-cli INFO clients   # connected clients, blocked clients
+</code></pre>
+<p><strong>Key metrics to track</strong>:</p>
+<ul>
+<li><code>used_memory</code> vs <code>maxmemory</code> — eviction risk</li>
+<li><code>keyspace_hits</code> / <code>keyspace_misses</code> → cache hit ratio = hits / (hits + misses), target &gt;90%</li>
+<li><code>rejected_connections</code> — connection pool exhaustion</li>
+<li><code>rdb_last_bgsave_status</code> / <code>aof_last_write_status</code> — persistence health</li>
+<li><code>replication_lag</code> (Sentinel) — replica falling behind</li>
+<li><code>connected_clients</code> — connection leak detection</li>
+</ul>
+<p><strong>Production tooling</strong>: Redis Exporter → Prometheus → Grafana dashboard. Alert on: memory &gt; 80%, hit ratio &lt; 80%, rejected connections &gt; 0.</p>
+<hr>
+<h2>Q21 — What is Redis keyspace notification and how would you use it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Keyspace notifications allow clients to subscribe to events on Redis keys via pub/sub channels. Enabled with <code>notify-keyspace-events</code> config.</p>
+<p><strong>Event types</strong> (configured as flags):</p>
+<ul>
+<li><code>K</code>: Keyspace events (channel: <code>__keyspace@db__:key</code>)</li>
+<li><code>E</code>: Keyevent events (channel: <code>__keyevent@db__:event</code>)</li>
+<li><code>x</code>: Expired events</li>
+<li><code>d</code>: Module key-miss events</li>
+<li><code>g</code>: Generic commands (DEL, EXPIRE, RENAME)</li>
+<li><code>s</code>: Set commands</li>
+</ul>
+<p><strong>Example — session expiry audit</strong>:</p>
+<pre><code class="language-java">// Subscribe to expired events
+redisTemplate.convertAndSend(&quot;__keyevent@0__:expired&quot;, ...);
+// In listener: log session_id, user_id, expiry_time to audit table
+</code></pre>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li>Audit log on session expiry.</li>
+<li>Cache invalidation triggers.</li>
+<li>Job scheduling with Redis key expiry as a delay mechanism.</li>
+</ul>
+<p><strong>Warning</strong>: High-frequency keyspace notifications add overhead. Use selectively and only subscribe to necessary event types.</p>
+<hr>
+<h2>Q22 — What is the Redis object encoding and why does it matter for performance? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Redis uses different internal encodings for data types based on size/content for memory efficiency:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Small (ziplist/listpack)</th>
+<th>Large (hash table/skiplist)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hash</td>
+<td><code>ziplist</code>/<code>listpack</code> (&lt; 128 fields, &lt; 64 bytes/field)</td>
+<td><code>hashtable</code></td>
+</tr>
+<tr>
+<td>List</td>
+<td><code>listpack</code> (&lt; 128 elements)</td>
+<td><code>quicklist</code></td>
+</tr>
+<tr>
+<td>Sorted Set</td>
+<td><code>listpack</code> (&lt; 128 members)</td>
+<td><code>skiplist</code> + <code>hashtable</code></td>
+</tr>
+<tr>
+<td>Set (integers)</td>
+<td><code>intset</code> (integer-only members)</td>
+<td><code>hashtable</code></td>
+</tr>
+<tr>
+<td>String</td>
+<td><code>int</code>, <code>embstr</code> (≤44 bytes), <code>raw</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Performance implications</strong>:</p>
+<ul>
+<li><code>ziplist</code>/<code>listpack</code>: CPU-intensive O(N) scan but excellent memory density (cache-line friendly).</li>
+<li><code>hashtable</code>/<code>skiplist</code>: O(1) or O(log N) operations but higher memory overhead per element.</li>
+</ul>
+<p><strong>Tuning</strong>: If you have many small hashes, ensure thresholds aren&#39;t crossed unnecessarily. <code>hash-max-listpack-entries 128</code> and <code>hash-max-listpack-value 64</code> control the cutoff.</p>
+<p><strong>Inspection</strong>: <code>OBJECT ENCODING product:abc123</code> → verify <code>embstr</code> for small JSON values.</p>
+<hr>
+<h2>Q23 — How do you handle Redis connection pooling in Spring? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Data Redis uses Lettuce (async) or Jedis (sync) as the client. Lettuce uses a single multiplexed connection per thread pool (non-blocking), while Jedis uses a traditional connection pool.</p>
+<p><strong>Lettuce (default in Spring Boot)</strong>:</p>
+<pre><code class="language-yaml">spring:
+  redis:
+    lettuce:
+      pool:
+        max-active: 8      # max connections
+        max-idle: 8        # max idle connections kept alive
+        min-idle: 2        # min connections maintained
+        max-wait: -1ms     # wait indefinitely for connection (-1 = block)
+</code></pre>
+<p><strong>Jedis pool</strong> (if using Jedis):</p>
+<pre><code class="language-yaml">spring:
+  redis:
+    jedis:
+      pool:
+        max-active: 8
+        max-wait: 2000ms   # timeout after 2s — better than blocking forever
+</code></pre>
+<p><strong>Best practice with Lettuce</strong>: Lettuce&#39;s multiplexed connection handles thousands of concurrent requests on a single connection. Pooling is optional but useful for SSL or blocking commands (<code>BLPOP</code>).</p>
+<p><strong>This system</strong>: Uses Lettuce (Spring Boot default). <code>ReactiveRedisTemplate</code> in the api-gateway (WebFlux) uses Lettuce&#39;s non-blocking reactor integration natively.</p>
+<hr>
+<h2>Q24 — Explain the difference between <code>ReactiveRedisTemplate</code> and <code>RedisTemplate</code>. <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>RedisTemplate</code></th>
+<th><code>ReactiveRedisTemplate</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Programming model</td>
+<td>Blocking (synchronous)</td>
+<td>Non-blocking (Project Reactor <code>Mono</code>/<code>Flux</code>)</td>
+</tr>
+<tr>
+<td>Thread usage</td>
+<td>One thread per request (Tomcat model)</td>
+<td>Event loop (Netty), fewer threads</td>
+</tr>
+<tr>
+<td>Use with</td>
+<td>Spring MVC, RestTemplate</td>
+<td>Spring WebFlux, WebClient</td>
+</tr>
+<tr>
+<td>API</td>
+<td><code>opsForValue().get(key)</code> → value directly</td>
+<td><code>opsForValue().get(key)</code> → <code>Mono&lt;V&gt;</code></td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>:</p>
+<ul>
+<li><code>api-gateway</code> uses Spring WebFlux → <code>ReactiveRedisTemplate</code> (non-blocking, fits event loop).</li>
+<li><code>user-service</code>, <code>product-service</code> use Spring MVC → <code>RedisTemplate</code> (blocking, simpler to use).</li>
+</ul>
+<p>Mixing <code>RedisTemplate</code> in a WebFlux app blocks the event loop — avoid it. Always use <code>ReactiveRedisTemplate</code> in reactive stacks.</p>
+<hr>
+<h2>Q25 — What are Redis Streams and how do they compare to Kafka? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Redis Streams (introduced in Redis 5.0) are a persistent, append-only log with consumer groups — similar to a lightweight Kafka.</p>
+<p><strong>Features</strong>:</p>
+<ul>
+<li><code>XADD</code>: Append entry with auto-generated <code>&lt;timestamp&gt;-&lt;seq&gt;</code> ID.</li>
+<li><code>XREAD</code>: Read entries from a position.</li>
+<li><code>XGROUP</code>: Consumer groups — each group tracks its own position; entries are delivered to one consumer per group.</li>
+<li><code>XACK</code>: Acknowledge processing; unacknowledged entries are tracked in a &quot;pending list&quot;.</li>
+<li><strong>Persistence</strong>: Entries persist until explicitly deleted or trimmed (<code>MAXLEN</code>).</li>
+</ul>
+<p><strong>vs. Kafka</strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Redis Streams</th>
+<th>Kafka</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Persistence</td>
+<td>Redis memory + optional AOF</td>
+<td>Disk (TB scale)</td>
+</tr>
+<tr>
+<td>Throughput</td>
+<td>Hundreds of thousands msg/s</td>
+<td>Millions msg/s</td>
+</tr>
+<tr>
+<td>Retention</td>
+<td>Trim with <code>MAXLEN</code>; memory-bound</td>
+<td>Days/weeks on disk</td>
+</tr>
+<tr>
+<td>Replication</td>
+<td>Replica sync (Sentinel/Cluster)</td>
+<td>Configurable replication factor</td>
+</tr>
+<tr>
+<td>Ecosystem</td>
+<td>Basic</td>
+<td>Rich (Kafka Streams, Connect, MirrorMaker)</td>
+</tr>
+</tbody></table>
+<p><strong>Use case</strong>: Redis Streams work for lightweight, low-latency, low-volume event pipelines within a bounded retention window. Kafka is better for high-throughput, durable event archives.</p>
+<hr>
+<h2>Q26 — How would you invalidate a cache when data changes in the database? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Cache invalidation is one of the hardest problems in distributed systems. Strategies:</p>
+<p><strong>1. Delete on write</strong> (eager invalidation):</p>
+<pre><code class="language-java">productRepository.save(product);            // update DB
+redisTemplate.delete(&quot;product:&quot; + product.getId()); // invalidate cache
+</code></pre>
+<p>Simple, but subject to race condition: if another request populates cache between save and delete, you have a stale entry.</p>
+<p><strong>2. Update on write</strong> (write-through):</p>
+<pre><code class="language-java">productRepository.save(product);
+redisTemplate.opsForValue().set(&quot;product:&quot; + id, serialize(product), TTL);
+</code></pre>
+<p>Cache always has fresh data. Risk: if DB write succeeds but Redis write fails, cache is stale until TTL expires.</p>
+<p><strong>3. CDC (Change Data Capture) + event-driven invalidation</strong>:</p>
+<ul>
+<li>Debezium captures DB changes from PostgreSQL WAL → publishes to Kafka <code>product.updated</code> topic → cache service consumes and invalidates/updates.</li>
+<li>Most robust: invalidation is decoupled from the write path; no risk of inconsistency on partial failure.</li>
+</ul>
+<p><strong>4. TTL-based staleness acceptance</strong>: For read-heavy data where minor staleness (&lt; 10 min) is acceptable, just let TTL expire naturally.</p>
+<p><strong>This system</strong>: Uses delete-on-write (<code>redisTemplate.delete(...)</code>) after product updates.</p>
+<hr>
+<h2>Q27 — What is Redis Cluster hash slot and how does key routing work? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Redis Cluster divides the keyspace into <strong>16,384 hash slots</strong> (0–16,383). Each master node owns a range of slots. A key is assigned to a slot using:</p>
+<pre><code>slot = CRC16(key) % 16384
+</code></pre>
+<p>The client computes the slot and connects directly to the correct node.</p>
+<p><strong>Hash tags</strong> enable multi-key operations on the same node:</p>
+<ul>
+<li><code>{user:123}.session</code> and <code>{user:123}.profile</code> → both hash to slot of <code>user:123</code> → same node → <code>MGET</code> works.</li>
+<li>Without hash tags, <code>MGET user:123:session user:123:profile</code> might span nodes → error.</li>
+</ul>
+<p><strong>Resharding</strong>: When adding/removing nodes, slots (and their data) are migrated. During migration, keys may be on either source or destination node; the cluster redirects with <code>ASK</code>/<code>MOVED</code> responses.</p>
+<p><strong>Client support</strong>: Lettuce and Jedis both handle <code>MOVED</code>/<code>ASK</code> transparently, reconnecting to the correct node automatically.</p>
+<hr>
+<h2>Q28 — How do you warm up a Redis cache after a cold start or deployment? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Cache warm-up prevents thundering herd on a fresh deployment where all requests are cache misses.</p>
+<p><strong>Strategies</strong>:</p>
+<p><strong>1. Pre-load on startup</strong> (Spring <code>ApplicationRunner</code>):</p>
+<pre><code class="language-java">@Component
+public class ProductCacheWarmer implements ApplicationRunner {
+    public void run(ApplicationArguments args) {
+        List&lt;Product&gt; topProducts = productRepo.findTop1000ByOrderBySalesDesc();
+        topProducts.forEach(p -&gt; cache.put(&quot;product:&quot; + p.getId(), serialize(p)));
+    }
+}
+</code></pre>
+<p><strong>2. Lazy warm-up with shadow traffic</strong>: Route a small percentage of production traffic to the new instance before switching. Cache warms from real requests.</p>
+<p><strong>3. Snapshot restore</strong>: Export cache from previous instance (<code>BGSAVE</code> + copy RDB) and import on new instance.</p>
+<p><strong>4. Read-through proxy</strong>: Cache proxy (e.g., Twemproxy) transparently populates on MISS. No app code needed.</p>
+<p><strong>This system</strong>: Product service would benefit from warming the top 1,000 products on startup, reducing cold-start cache miss rate.</p>
+<hr>
+<h2>Q29 — What is the Redis memory fragmentation ratio and when is it a problem? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Memory fragmentation occurs when Redis allocates memory blocks that aren&#39;t fully utilized. The fragmentation ratio is:</p>
+<pre><code>fragmentation_ratio = used_memory_rss / used_memory
+</code></pre>
+<ul>
+<li><code>used_memory</code>: Memory Redis logically uses for data.</li>
+<li><code>used_memory_rss</code>: Physical memory reported by OS (includes fragmentation).</li>
+</ul>
+<p><strong>Interpretation</strong>:</p>
+<ul>
+<li>Ratio ~1.0: Healthy, minimal fragmentation.</li>
+<li>Ratio &gt; 1.5: Significant fragmentation — OS allocated more than Redis uses.</li>
+<li>Ratio &lt; 1.0: Memory is being swapped to disk — performance degradation imminent.</li>
+</ul>
+<p><strong>Causes of high fragmentation</strong>:</p>
+<ul>
+<li>Many small allocations and deallocations (frequent key creation/deletion).</li>
+<li>Large value updates resizing in place.</li>
+<li>jemalloc&#39;s allocation granularity.</li>
+</ul>
+<p><strong>Remediation</strong>:</p>
+<ul>
+<li>Enable active defragmentation: <code>CONFIG SET activedefrag yes</code> (Redis 4+).</li>
+<li>Rolling restart (Redis reloads clean state).</li>
+<li>Monitor with <code>INFO memory</code> → <code>mem_fragmentation_ratio</code>.</li>
+</ul>
+<hr>
+<h2>Q30 — How would you design a high-availability Redis setup for a critical session store? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+For a critical session store, availability and durability are the primary concerns.</p>
+<p><strong>Architecture</strong>:</p>
+<pre><code>[App Instances] → [Lettuce Client (Sentinel-aware)]
+                          ↓
+              [Redis Sentinel Quorum: 3 nodes]
+                          ↓
+           [Master] ←sync→ [Replica 1] ←sync→ [Replica 2]
+              ↑ failover promotion on master failure
+</code></pre>
+<p><strong>Configuration checklist</strong>:</p>
+<ul>
+<li><code>replication factor = 3</code> (1 master + 2 replicas)</li>
+<li><code>min-replicas-to-write = 1</code> (master refuses writes if no replica is reachable)</li>
+<li><code>AOF appendfsync everysec</code> (at most 1 s data loss)</li>
+<li><code>requirepass</code> + TLS in transit</li>
+<li>Sentinel quorum = 2 of 3 (prevents split-brain)</li>
+<li><code>maxmemory-policy volatile-lru</code> (evict sessions with TTL before newer sessions)</li>
+<li>Health monitoring via <code>PING</code> on all Sentinel nodes</li>
+</ul>
+<p><strong>Client failover</strong>: Lettuce automatically reconnects to the new master after Sentinel elects it (typically &lt; 30 s). Application should implement retry logic for the failover window.</p>
+<p><strong>This system</strong>: Single-node Redis for development. The architecture above is the production target for the session store.</p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Java 21 — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Java 21 — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses Java 21 as the runtime for all six Spring Boot services. Java 21 is an LTS release introducing virtual threads (Project Loom), records, sealed classes, pattern matching, and text blocks — all relevant to writing clean, performant microservice code.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What are the most important new features in Java 21? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Java 21 is an LTS (Long-Term Support) release with several production-ready features:</p>
+<p><strong>Language features</strong>:</p>
+<ul>
+<li><strong>Records</strong> (JDK 16 finalized): Immutable data carriers with auto-generated boilerplate.</li>
+<li><strong>Sealed classes</strong> (JDK 17 finalized): Restricted class hierarchies.</li>
+<li><strong>Pattern matching for <code>instanceof</code></strong> (JDK 16 finalized): Eliminate explicit casts.</li>
+<li><strong>Pattern matching for <code>switch</code></strong> (JDK 21 finalized): Switch on types, not just values.</li>
+<li><strong>Text blocks</strong> (JDK 15 finalized): Multi-line strings without escaping.</li>
+</ul>
+<p><strong>Platform features</strong>:</p>
+<ul>
+<li><strong>Virtual threads</strong> (Project Loom, JDK 21 finalized): Lightweight threads for massive concurrency.</li>
+<li><strong>Sequenced collections</strong>: <code>SequencedCollection</code>, <code>SequencedMap</code> interfaces with <code>getFirst()</code>, <code>getLast()</code>.</li>
+<li><strong>String templates</strong> (preview in JDK 21): Type-safe string interpolation.</li>
+</ul>
+<hr>
+<h2>Q2 — What are records in Java and when should you use them? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Records are transparent, immutable data carriers. The compiler auto-generates constructor, accessors, <code>equals()</code>, <code>hashCode()</code>, and <code>toString()</code>.</p>
+<pre><code class="language-java">// Record declaration
+public record ProductDto(UUID id, String name, BigDecimal price, int stock) {}
+
+// Usage
+ProductDto product = new ProductDto(UUID.randomUUID(), &quot;Laptop&quot;, new BigDecimal(&quot;999.99&quot;), 50);
+System.out.println(product.name()); // accessor (not getName())
+System.out.println(product);        // auto toString: ProductDto[id=..., name=Laptop, ...]
+</code></pre>
+<p><strong>Compact constructor</strong> (validation):</p>
+<pre><code class="language-java">public record OrderRequest(UUID productId, int quantity) {
+    public OrderRequest {   // compact constructor (no parens with params)
+        if (quantity &lt;= 0) throw new IllegalArgumentException(&quot;Quantity must be positive&quot;);
+        Objects.requireNonNull(productId);
+    }
+}
+</code></pre>
+<p><strong>Use when</strong>: DTOs, event objects, value objects, method return groupings.
+<strong>Don&#39;t use when</strong>: Mutable state is needed, JPA entities (need no-arg constructor), inheritance required.</p>
+<p><strong>This system</strong>: <code>OrderCreatedEvent</code>, <code>PaymentProcessedEvent</code> are candidates for records as they are immutable event payloads.</p>
+<hr>
+<h2>Q3 — What are sealed classes and when are they useful? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Sealed classes restrict which classes can extend or implement them, creating closed type hierarchies that the compiler can reason about exhaustively.</p>
+<pre><code class="language-java">// Sealed hierarchy — only these three can implement PaymentResult
+public sealed interface PaymentResult permits PaymentSuccess, PaymentFailure, PaymentPending {}
+
+public record PaymentSuccess(String transactionId, BigDecimal amount) implements PaymentResult {}
+public record PaymentFailure(String reason, int retryCount) implements PaymentResult {}
+public record PaymentPending(Instant estimatedCompletion) implements PaymentResult {}
+</code></pre>
+<p><strong>Exhaustive switch</strong> (compiler checks all cases covered):</p>
+<pre><code class="language-java">String message = switch (result) {
+    case PaymentSuccess s -&gt; &quot;Paid: &quot; + s.transactionId();
+    case PaymentFailure f -&gt; &quot;Failed: &quot; + f.reason();
+    case PaymentPending p -&gt; &quot;Pending until: &quot; + p.estimatedCompletion();
+    // No default needed — compiler knows all subtypes
+};
+</code></pre>
+<p><strong>Benefits</strong>: Replaces fragile <code>if/instanceof</code> chains, prevents unintended subclassing, enables exhaustive switch analysis.</p>
+<hr>
+<h2>Q4 — What is pattern matching for <code>switch</code> in Java 21? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Java 21 finalizes pattern matching in switch expressions, allowing matching on types, guarded patterns, and null handling.</p>
+<pre><code class="language-java">// Old way (verbose, unsafe)
+if (obj instanceof String s) {
+    System.out.println(s.length());
+} else if (obj instanceof Integer i) {
+    System.out.println(i * 2);
+}
+
+// Java 21 pattern matching switch
+String result = switch (obj) {
+    case String s when s.length() &gt; 10 -&gt; &quot;Long string: &quot; + s;
+    case String s -&gt; &quot;Short string: &quot; + s;
+    case Integer i -&gt; &quot;Integer: &quot; + i;
+    case null -&gt; &quot;null&quot;;
+    default -&gt; &quot;Unknown: &quot; + obj.getClass();
+};
+</code></pre>
+<p><strong>Guarded patterns</strong> (<code>when</code> clause): Refine a type match with an additional condition.</p>
+<p><strong>Null handling</strong>: Switch statements previously threw <code>NullPointerException</code> on null input. Java 21 switch allows explicit <code>case null</code>.</p>
+<p><strong>Real use case in this system</strong>:</p>
+<pre><code class="language-java">String statusMessage = switch (order.getStatus()) {
+    case PENDING -&gt; &quot;Awaiting payment&quot;;
+    case CONFIRMED -&gt; &quot;Payment confirmed, preparing shipment&quot;;
+    case FAILED -&gt; &quot;Payment failed. Please retry.&quot;;
+};
+</code></pre>
+<hr>
+<h2>Q5 — What are virtual threads in Java 21 and how do they improve concurrency? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Virtual threads (Project Loom) are lightweight threads managed by the JVM, not the OS. Unlike platform threads (which map 1:1 to OS threads and use ~1 MB stack), virtual threads use ~few KB of heap and the JVM multiplexes many virtual threads onto a small pool of carrier (platform) threads.</p>
+<p><strong>Key properties</strong>:</p>
+<ul>
+<li>Create millions of virtual threads without running out of memory.</li>
+<li>Blocking operations (I/O, <code>sleep</code>, <code>lock.acquire()</code>) unmount the virtual thread from the carrier thread, freeing the carrier to run other work.</li>
+<li>API is identical to <code>Thread</code> — no async/reactive programming model change needed.</li>
+</ul>
+<pre><code class="language-java">// Old: thread pool with ~200 threads
+ExecutorService exec = Executors.newFixedThreadPool(200);
+
+// Java 21: virtual thread executor — creates a new virtual thread per task
+ExecutorService exec = Executors.newVirtualThreadPerTaskExecutor();
+
+// Spring Boot 3.2+ enable for all Tomcat request threads
+// application.yml:
+// spring.threads.virtual.enabled: true
+</code></pre>
+<p><strong>Impact on this system</strong>: With <code>spring.threads.virtual.enabled=true</code>, each HTTP request in MVC services gets a virtual thread. Even if the request blocks on Redis or DB, the carrier thread is freed — enabling much higher concurrency without increasing thread count.</p>
+<hr>
+<h2>Q6 — What are text blocks and when are they useful? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Text blocks are multi-line string literals that preserve formatting and eliminate most escape sequences. They use triple-quote delimiters.</p>
+<pre><code class="language-java">// Old way — escape-heavy JSON
+String json = &quot;{\&quot;orderId\&quot;:\&quot;123\&quot;,\&quot;status\&quot;:\&quot;CONFIRMED\&quot;}&quot;;
+
+// Text block — readable
+String json = &quot;&quot;&quot;
+        {
+            &quot;orderId&quot;: &quot;123&quot;,
+            &quot;status&quot;: &quot;CONFIRMED&quot;
+        }
+        &quot;&quot;&quot;;
+
+// SQL in text block
+String sql = &quot;&quot;&quot;
+        SELECT o.id, o.status, u.email
+        FROM orders o
+        JOIN users u ON o.customer_id = u.id
+        WHERE o.created_at &gt; :since
+        ORDER BY o.created_at DESC
+        &quot;&quot;&quot;;
+
+// HTML email template
+String html = &quot;&quot;&quot;
+        &lt;html&gt;
+          &lt;body&gt;
+            &lt;h1&gt;Order %s Confirmed&lt;/h1&gt;
+          &lt;/body&gt;
+        &lt;/html&gt;
+        &quot;&quot;&quot;.formatted(orderId);
+</code></pre>
+<p><strong>Indentation</strong>: The text block&#39;s indentation is determined by the position of the closing <code>&quot;&quot;&quot;</code>. Leading whitespace up to that column is stripped.</p>
+<hr>
+<h2>Q7 — What is the difference between <code>Optional</code> and <code>null</code> in Java? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>Optional&lt;T&gt;</code> is a container that may or may not contain a non-null value. It forces callers to explicitly handle the absent case, making null intent explicit in the API.</p>
+<pre><code class="language-java">// Method that might return nothing
+public Optional&lt;Product&gt; findById(UUID id) {
+    return productRepository.findById(id); // Spring Data returns Optional
+}
+
+// Caller must handle absence
+productService.findById(id)
+    .map(ProductDto::from)              // transform if present
+    .orElseThrow(() -&gt; new NotFoundException(&quot;Product &quot; + id));  // or throw
+
+// Don&#39;t use Optional as a parameter or field — only as return type
+</code></pre>
+<p><strong>Rules</strong>:</p>
+<ul>
+<li>Use <code>Optional</code> as a return type to signal &quot;value may be absent&quot;.</li>
+<li>Never use <code>Optional.get()</code> without checking <code>isPresent()</code> first.</li>
+<li>Don&#39;t use <code>Optional</code> for collections — return empty list instead of <code>Optional&lt;List&lt;T&gt;&gt;</code>.</li>
+<li>Don&#39;t use <code>Optional</code> in JPA entities or as method parameters (anti-pattern).</li>
+</ul>
+<hr>
+<h2>Q8 — What is <code>var</code> type inference and what are its limitations? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>var</code> (introduced in Java 10) allows the compiler to infer the type from the right-hand side. It&#39;s a compile-time feature — the type is still statically determined.</p>
+<pre><code class="language-java">// var infers Map&lt;String, List&lt;OrderDto&gt;&gt;
+var ordersByCustomer = new HashMap&lt;String, List&lt;OrderDto&gt;&gt;();
+
+// var in for-each
+for (var entry : ordersByCustomer.entrySet()) {
+    System.out.println(entry.getKey() + &quot;: &quot; + entry.getValue().size());
+}
+
+// var reduces verbosity with long generics
+var productService = applicationContext.getBean(ProductService.class);
+</code></pre>
+<p><strong>Limitations</strong>:</p>
+<ul>
+<li>Cannot use <code>var</code> without initializer: <code>var x;</code> — compiler must infer type.</li>
+<li>Cannot use in method signatures, fields, or constructor parameters.</li>
+<li>Reduces readability when type is not obvious from the right-hand side.</li>
+<li>Bad: <code>var x = getData();</code> — what is <code>x</code>? Good: <code>List&lt;OrderDto&gt; orders = getData();</code></li>
+</ul>
+<p><strong>Best practice</strong>: Use <code>var</code> where the type is obvious from the literal or constructor call, not when the type requires context to understand.</p>
+<hr>
+<h2>Q9 — What is the difference between <code>Comparable</code> and <code>Comparator</code> in Java? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>Comparable&lt;T&gt;</code></th>
+<th><code>Comparator&lt;T&gt;</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Implemented by</td>
+<td>The class itself</td>
+<td>External / lambda</td>
+</tr>
+<tr>
+<td>Defines</td>
+<td>Natural ordering</td>
+<td>Custom/multiple orderings</td>
+</tr>
+<tr>
+<td>Method</td>
+<td><code>compareTo(T other)</code></td>
+<td><code>compare(T a, T b)</code></td>
+</tr>
+<tr>
+<td>Modify existing class</td>
+<td>Yes (must own the class)</td>
+<td>No — works on any class</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// Comparable — Order has a natural ordering by createdAt
+public class Order implements Comparable&lt;Order&gt; {
+    @Override
+    public int compareTo(Order other) {
+        return this.createdAt.compareTo(other.createdAt);
+    }
+}
+
+// Comparator — multiple orderings without modifying Order
+Comparator&lt;Order&gt; byAmount = Comparator.comparing(Order::getTotalAmount).reversed();
+Comparator&lt;Order&gt; byCustomerThenDate = Comparator
+    .comparing(Order::getCustomerId)
+    .thenComparing(Order::getCreatedAt);
+
+orders.sort(byCustomerThenDate);
+</code></pre>
+<hr>
+<h2>Q10 — What are functional interfaces and how are lambdas used in Java? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A functional interface has exactly one abstract method. Lambdas provide a concise syntax to implement functional interfaces.</p>
+<p><strong>Built-in functional interfaces</strong> (<code>java.util.function</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Method</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Function&lt;T, R&gt;</code></td>
+<td><code>R apply(T t)</code></td>
+<td>Transform T to R</td>
+</tr>
+<tr>
+<td><code>Predicate&lt;T&gt;</code></td>
+<td><code>boolean test(T t)</code></td>
+<td>Filter/condition</td>
+</tr>
+<tr>
+<td><code>Consumer&lt;T&gt;</code></td>
+<td><code>void accept(T t)</code></td>
+<td>Side effects</td>
+</tr>
+<tr>
+<td><code>Supplier&lt;T&gt;</code></td>
+<td><code>T get()</code></td>
+<td>Lazy value provider</td>
+</tr>
+<tr>
+<td><code>BiFunction&lt;T, U, R&gt;</code></td>
+<td><code>R apply(T t, U u)</code></td>
+<td>Two-arg transform</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// Stream pipeline using lambdas
+List&lt;OrderDto&gt; pendingOrders = orders.stream()
+    .filter(o -&gt; o.getStatus() == PENDING)          // Predicate
+    .map(o -&gt; new OrderDto(o.getId(), o.getTotal())) // Function
+    .sorted(Comparator.comparing(OrderDto::getTotal).reversed())
+    .collect(Collectors.toList());
+</code></pre>
+<p><strong>Method references</strong> (shorthand for lambdas):</p>
+<pre><code class="language-java">orders.stream().map(Order::getId)           // instance method
+orders.stream().map(UUID::toString)         // static method
+orders.stream().filter(Objects::nonNull)    // null check
+</code></pre>
+<hr>
+<h2>Q11 — What are Java Streams and how do they differ from collections? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Streams are a declarative pipeline for processing sequences of elements. Unlike collections, streams:</p>
+<ul>
+<li>Are <strong>lazy</strong>: Intermediate operations (map, filter) don&#39;t execute until a terminal operation is called.</li>
+<li>Are <strong>single-use</strong>: A stream can only be consumed once.</li>
+<li>Support <strong>parallel processing</strong> via <code>parallelStream()</code>.</li>
+<li>Do <strong>not store elements</strong>: They process elements on-the-fly.</li>
+</ul>
+<pre><code class="language-java">// Imperative (collection-based)
+List&lt;String&gt; result = new ArrayList&lt;&gt;();
+for (Order o : orders) {
+    if (o.getStatus() == CONFIRMED) {
+        result.add(o.getId().toString());
+    }
+}
+
+// Declarative (stream)
+List&lt;String&gt; result = orders.stream()
+    .filter(o -&gt; o.getStatus() == CONFIRMED)
+    .map(o -&gt; o.getId().toString())
+    .collect(Collectors.toList());
+</code></pre>
+<p><strong>Intermediate operations</strong> (lazy): <code>filter</code>, <code>map</code>, <code>flatMap</code>, <code>distinct</code>, <code>sorted</code>, <code>limit</code>, <code>skip</code>.
+<strong>Terminal operations</strong> (trigger execution): <code>collect</code>, <code>forEach</code>, <code>count</code>, <code>findFirst</code>, <code>anyMatch</code>, <code>reduce</code>.</p>
+<hr>
+<h2>Q12 — What is the <code>CompletableFuture</code> API and how does it enable async programming? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>CompletableFuture&lt;T&gt;</code> represents an async computation that can be composed, chained, and combined without blocking.</p>
+<pre><code class="language-java">// Async user lookup + product lookup in parallel, then combine
+CompletableFuture&lt;UserDto&gt; userFuture = CompletableFuture.supplyAsync(
+    () -&gt; userService.getUser(userId));
+
+CompletableFuture&lt;List&lt;ProductDto&gt;&gt; productsFuture = CompletableFuture.supplyAsync(
+    () -&gt; productService.getProducts(productIds));
+
+CompletableFuture&lt;OrderSummary&gt; summary = userFuture
+    .thenCombine(productsFuture, (user, products) -&gt;
+        new OrderSummary(user, products, calculateTotal(products)))
+    .thenApply(this::enrichWithShippingInfo)
+    .exceptionally(ex -&gt; {
+        log.error(&quot;Failed to build order summary&quot;, ex);
+        return OrderSummary.empty();
+    });
+
+// Non-blocking: don&#39;t call .get() on the event loop!
+</code></pre>
+<p><strong>Key methods</strong>:</p>
+<ul>
+<li><code>thenApply</code>: Transform result (like <code>map</code>).</li>
+<li><code>thenCompose</code>: Chain async operations (like <code>flatMap</code>).</li>
+<li><code>thenCombine</code>: Combine two independent futures.</li>
+<li><code>allOf</code>: Wait for all futures to complete.</li>
+<li><code>exceptionally</code>: Handle errors.</li>
+</ul>
+<p><strong>vs. Virtual Threads</strong>: Virtual threads make blocking code scale like async code. Prefer virtual threads + blocking code for readability; use <code>CompletableFuture</code> when you genuinely need parallel fan-out.</p>
+<hr>
+<h2>Q13 — What is the memory model in Java and what does <code>volatile</code> mean? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Java Memory Model (JMM) defines how threads share memory. Without synchronization, threads may work on local CPU cache copies of variables, leading to visibility and ordering issues.</p>
+<p><strong><code>volatile</code></strong>: Ensures:</p>
+<ol>
+<li><strong>Visibility</strong>: Every read of a <code>volatile</code> variable sees the latest write by any thread (no caching).</li>
+<li><strong>Ordering</strong>: Reads and writes to <code>volatile</code> cannot be reordered relative to other operations.</li>
+</ol>
+<pre><code class="language-java">// Without volatile: thread B may never see thread A&#39;s write
+private boolean running = true;
+
+// With volatile: safe flag for single-writer, multiple-reader
+private volatile boolean running = true;
+
+// Thread A
+running = false;
+
+// Thread B
+while (running) { doWork(); }  // reliably sees running = false
+</code></pre>
+<p><strong><code>volatile</code> limitations</strong>: Only safe for single-read/single-write operations. For compound operations (check-then-act, increment), use <code>AtomicInteger</code>, <code>synchronized</code>, or <code>java.util.concurrent</code> locks.</p>
+<p><strong>This system</strong>: <code>OutboxPublisher.running</code> flag for graceful shutdown could use <code>volatile</code> or <code>AtomicBoolean</code>.</p>
+<hr>
+<h2>Q14 — What is the difference between <code>synchronized</code>, <code>ReentrantLock</code>, and <code>StampedLock</code>? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>synchronized</code></th>
+<th><code>ReentrantLock</code></th>
+<th><code>StampedLock</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Try-lock</td>
+<td>No</td>
+<td>Yes (<code>tryLock()</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Interruptible</td>
+<td>No</td>
+<td>Yes (<code>lockInterruptibly()</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Fairness</td>
+<td>No</td>
+<td>Optional</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Read-write</td>
+<td>No</td>
+<td><code>ReadWriteLock</code> companion</td>
+<td>Built-in optimistic read</td>
+</tr>
+<tr>
+<td>Condition</td>
+<td><code>wait</code>/<code>notify</code></td>
+<td><code>Condition</code> API</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p><strong><code>StampedLock</code></strong> optimistic read (Java 8+):</p>
+<pre><code class="language-java">StampedLock lock = new StampedLock();
+
+// Optimistic read (no lock acquired — just a stamp)
+long stamp = lock.tryOptimisticRead();
+double x = this.x;
+double y = this.y;
+if (!lock.validate(stamp)) {
+    // Data changed — fall back to read lock
+    stamp = lock.readLock();
+    try { x = this.x; y = this.y; }
+    finally { lock.unlockRead(stamp); }
+}
+</code></pre>
+<p><strong>With Virtual Threads</strong>: <code>synchronized</code> can pin a virtual thread to its carrier thread. Prefer <code>ReentrantLock</code> in virtual-thread code to avoid carrier thread starvation.</p>
+<hr>
+<h2>Q15 — What is a <code>ThreadLocal</code> and what are the risks with virtual threads? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>ThreadLocal&lt;T&gt;</code> stores a value per thread. Used for holding per-request context (user ID, trace ID, transaction) without passing it through method parameters.</p>
+<pre><code class="language-java">// Old pattern: store user context in ThreadLocal
+public class SecurityContext {
+    private static final ThreadLocal&lt;UserContext&gt; CONTEXT = new ThreadLocal&lt;&gt;();
+
+    public static void set(UserContext ctx) { CONTEXT.set(ctx); }
+    public static UserContext get() { return CONTEXT.get(); }
+    public static void clear() { CONTEXT.remove(); } // CRITICAL: always clear!
+}
+</code></pre>
+<p><strong>Risks with virtual threads</strong>:</p>
+<ol>
+<li><strong>Memory leaks</strong>: Virtual threads are numerous and short-lived. If <code>ThreadLocal</code> is not cleared, values linger until GC.</li>
+<li><strong>Excessive memory</strong>: 1 million virtual threads × 1 ThreadLocal value = 1 million copies.</li>
+<li><strong><code>InheritableThreadLocal</code></strong>: Child virtual threads inherit parent&#39;s ThreadLocal — can cause unexpected value leakage.</li>
+</ol>
+<p><strong>Java 21 alternative</strong>: <strong>Scoped Values</strong> (<code>ScopedValue</code>) — immutable, inherited, and automatically cleaned up when scope exits. Preferred over <code>ThreadLocal</code> for virtual thread compatibility.</p>
+<pre><code class="language-java">static final ScopedValue&lt;UserContext&gt; USER_CTX = ScopedValue.newInstance();
+
+ScopedValue.where(USER_CTX, ctx).run(() -&gt; {
+    // USER_CTX.get() returns ctx within this scope only
+    service.processRequest();
+});
+</code></pre>
+<hr>
+<h2>Q16 — How does the Java garbage collector work and what are the main GC algorithms? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The JVM automatically manages memory via garbage collection. The GC identifies objects not reachable from any GC root (stack variables, static fields) and reclaims their memory.</p>
+<p><strong>Heap regions</strong>:</p>
+<ul>
+<li><strong>Young generation</strong>: New objects allocated here. Most objects die young (Eden → Survivor).</li>
+<li><strong>Old generation</strong>: Long-lived objects promoted from young gen.</li>
+</ul>
+<p><strong>Modern GC algorithms</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>GC</th>
+<th>Latency</th>
+<th>Throughput</th>
+<th>Heap size</th>
+<th>Use case</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>G1 (default, Java 9+)</td>
+<td>Low-medium</td>
+<td>High</td>
+<td>Large</td>
+<td>Most apps</td>
+</tr>
+<tr>
+<td>ZGC (Java 15+)</td>
+<td>Ultra-low (&lt; 1 ms)</td>
+<td>Lower</td>
+<td>Very large (TB)</td>
+<td>Latency-critical</td>
+</tr>
+<tr>
+<td>Shenandoah</td>
+<td>Ultra-low</td>
+<td>Lower</td>
+<td>Any</td>
+<td>Latency-critical, OpenJDK</td>
+</tr>
+<tr>
+<td>Serial</td>
+<td>Poor</td>
+<td>Medium</td>
+<td>Small</td>
+<td>Embedded</td>
+</tr>
+</tbody></table>
+<p><strong>For microservices</strong> (this system): G1GC is the default — good balance. For gateway/latency-sensitive services, consider ZGC: <code>-XX:+UseZGC</code>.</p>
+<p><strong>Tuning</strong>: <code>-Xms512m -Xmx512m</code> (fixed heap reduces GC overhead), <code>-XX:MaxGCPauseMillis=50</code> (G1 target pause).</p>
+<hr>
+<h2>Q17 — What are generics and what is type erasure? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Generics add compile-time type safety without runtime overhead. The compiler enforces type constraints; at runtime, generic type parameters are <strong>erased</strong> (replaced with <code>Object</code> or bounds).</p>
+<pre><code class="language-java">// Generic repository interface
+public interface Repository&lt;T, ID&gt; {
+    Optional&lt;T&gt; findById(ID id);
+    T save(T entity);
+    List&lt;T&gt; findAll();
+}
+
+// Wildcard — accepts Repository of any type
+void process(Repository&lt;?, ?&gt; repo) { ... }
+
+// Bounded wildcard — accepts Repository of Number or subtype
+void sum(List&lt;? extends Number&gt; numbers) { ... }
+</code></pre>
+<p><strong>Type erasure implications</strong>:</p>
+<ul>
+<li><code>List&lt;String&gt;</code> and <code>List&lt;Integer&gt;</code> have the same runtime type: <code>List</code>.</li>
+<li><code>instanceof List&lt;String&gt;</code> is illegal — can only check <code>instanceof List&lt;?&gt;</code>.</li>
+<li>Cannot create generic arrays: <code>new T[10]</code> is illegal.</li>
+<li>Reflection cannot access generic type parameters at runtime (without <code>ParameterizedType</code>).</li>
+</ul>
+<p><strong>Practical</strong>: Spring&#39;s <code>ParameterizedTypeReference</code> works around erasure for HTTP responses:</p>
+<pre><code class="language-java">ResponseEntity&lt;List&lt;OrderDto&gt;&gt; response = restTemplate.exchange(
+    url, GET, null, new ParameterizedTypeReference&lt;List&lt;OrderDto&gt;&gt;() {});
+</code></pre>
+<hr>
+<h2>Q18 — What is the <code>equals</code>/<code>hashCode</code> contract and why is it important for collections? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The contract: if <code>a.equals(b)</code> is true, then <code>a.hashCode() == b.hashCode()</code> must be true. The reverse is not required (hash collisions are allowed).</p>
+<p><strong>Why it matters</strong>:</p>
+<ul>
+<li><code>HashMap</code>, <code>HashSet</code>, <code>Hashtable</code>: Use <code>hashCode()</code> to find the bucket, then <code>equals()</code> to find the key. If you override <code>equals()</code> without <code>hashCode()</code>, equal objects may be placed in different buckets — <code>HashMap.get()</code> returns <code>null</code> for a key that exists.</li>
+<li><code>TreeMap</code>, <code>TreeSet</code>: Use <code>compareTo()</code> / <code>Comparator</code>, not <code>equals()</code>. Breaking <code>equals</code>/<code>compareTo</code> consistency causes subtle bugs.</li>
+</ul>
+<pre><code class="language-java">// Correct record implementation — auto-generates correct equals/hashCode
+public record ProductId(UUID value) {}
+
+// Manual implementation (if using class)
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (!(o instanceof Product p)) return false;
+    return Objects.equals(id, p.id);
+}
+
+@Override
+public int hashCode() {
+    return Objects.hash(id);
+}
+</code></pre>
+<p><strong>JPA note</strong>: JPA entities should implement <code>equals</code>/<code>hashCode</code> based on the business key or database ID — NOT auto-generated <code>@Id</code> values (which are null before persist).</p>
+<hr>
+<h2>Q19 — What is try-with-resources and how does it improve resource management? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Try-with-resources (Java 7+) automatically closes resources implementing <code>AutoCloseable</code> when the try block exits, whether normally or via exception.</p>
+<pre><code class="language-java">// Old way — verbose, error-prone
+BufferedReader reader = null;
+try {
+    reader = new BufferedReader(new FileReader(path));
+    return reader.readLine();
+} finally {
+    if (reader != null) {
+        try { reader.close(); } catch (IOException ignored) {}
+    }
+}
+
+// Try-with-resources — clean and safe
+try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
+    return reader.readLine();
+}  // reader.close() called automatically
+
+// Multiple resources (closed in reverse order)
+try (var conn = dataSource.getConnection();
+     var stmt = conn.prepareStatement(sql)) {
+    // ...
+}
+</code></pre>
+<p><strong>Suppressed exceptions</strong>: If both the try body and <code>close()</code> throw, the <code>close()</code> exception is added as a suppressed exception to the primary exception — not silently swallowed.</p>
+<hr>
+<h2>Q20 — What is a <code>WeakReference</code> and when is it used? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Java has four reference strengths: strong, soft, weak, and phantom. <code>WeakReference&lt;T&gt;</code> allows the GC to collect the referenced object when no strong references exist.</p>
+<pre><code class="language-java">// Strong reference — prevents GC
+Product product = new Product();
+
+// Weak reference — GC can collect product even though weakRef exists
+WeakReference&lt;Product&gt; weakRef = new WeakReference&lt;&gt;(product);
+product = null;  // now only weakRef holds a reference
+
+// After GC: weakRef.get() may return null
+Product p = weakRef.get();
+if (p != null) {
+    // still alive
+}
+</code></pre>
+<p><strong><code>WeakHashMap</code></strong>: Keys are weak references. When a key is GC&#39;d, the entry is automatically removed. Used for metadata/attribute maps where the key&#39;s lifetime defines the entry&#39;s lifetime.</p>
+<p><strong><code>SoftReference</code></strong>: Like weak, but GC only clears it under memory pressure. Used for memory-sensitive caches (Caffeine uses soft references internally as an option).</p>
+<p><strong>This system</strong>: Caffeine cache uses strong references with size-based eviction. <code>WeakReference</code> would be used for per-request metadata attached to connection objects.</p>
+<hr>
+<h2>Q21 — How does <code>String.intern()</code> work and what are its performance implications? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>String.intern()</code> returns a canonical representation from the JVM&#39;s string pool. Two interned strings that are equal (<code>equals()</code>) return the same object reference, enabling <code>==</code> comparison.</p>
+<pre><code class="language-java">String a = new String(&quot;order&quot;);
+String b = new String(&quot;order&quot;);
+a == b;          // false — different heap objects
+a.equals(b);     // true
+
+String c = a.intern();
+String d = b.intern();
+c == d;          // true — same pool entry
+</code></pre>
+<p><strong>Performance implications</strong>:</p>
+<ul>
+<li><strong>Benefit</strong>: Reduces memory for many duplicate strings. Useful for status codes, enum-like strings.</li>
+<li><strong>Risk</strong>: String pool is in the heap (since Java 7 — previously PermGen). Large pools cause GC pressure and longer pause times.</li>
+<li><strong>Modern alternative</strong>: Use <code>enum</code> or <code>record</code> for constant values. Use <code>String.intern()</code> only when profiling confirms it helps.</li>
+</ul>
+<hr>
+<h2>Q22 — What are the key differences between <code>HashMap</code> and <code>ConcurrentHashMap</code>? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>HashMap</code></th>
+<th><code>ConcurrentHashMap</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Thread safety</td>
+<td>Not safe</td>
+<td>Safe — lock striping</td>
+</tr>
+<tr>
+<td>Null keys/values</td>
+<td>Allows one null key</td>
+<td>Does NOT allow null key or value</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Fastest single-threaded</td>
+<td>Comparable single-threaded, better multi-threaded</td>
+</tr>
+<tr>
+<td>Java 8 structure</td>
+<td>Array of linked lists/trees</td>
+<td>Segment-based to CAS-based</td>
+</tr>
+</tbody></table>
+<p><strong><code>ConcurrentHashMap</code> concurrency</strong>:</p>
+<ul>
+<li>Read operations: Lock-free (CAS).</li>
+<li>Write operations: Lock per bucket (not the whole map).</li>
+<li><code>compute</code>, <code>computeIfAbsent</code>, <code>merge</code>: Atomic compound operations.</li>
+</ul>
+<pre><code class="language-java">// Safe count per status
+ConcurrentHashMap&lt;OrderStatus, Long&gt; counts = new ConcurrentHashMap&lt;&gt;();
+orders.forEach(o -&gt; counts.merge(o.getStatus(), 1L, Long::sum));
+
+// Idiomatic cache pattern
+Map&lt;UUID, Product&gt; cache = new ConcurrentHashMap&lt;&gt;();
+Product p = cache.computeIfAbsent(id, k -&gt; productRepo.findById(k).orElseThrow());
+</code></pre>
+<p><strong>Java 21 alternative</strong>: <code>HashMap</code> + Virtual Threads is fine if you use <code>synchronized</code> blocks. <code>ConcurrentHashMap</code> remains the default for shared mutable maps.</p>
+<hr>
+<h2>Q23 — How do you read and write files efficiently in Java? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<strong>Reading entire file</strong> (small files):</p>
+<pre><code class="language-java">// Java 11+
+String content = Files.readString(Path.of(&quot;config.json&quot;));
+List&lt;String&gt; lines = Files.readAllLines(Path.of(&quot;data.csv&quot;));
+</code></pre>
+<p><strong>Reading large files</strong> (streaming):</p>
+<pre><code class="language-java">// Process line-by-line without loading all into memory
+try (Stream&lt;String&gt; lines = Files.lines(Path.of(&quot;large-file.txt&quot;))) {
+    lines.filter(l -&gt; l.startsWith(&quot;ERROR&quot;))
+         .forEach(System.out::println);
+}
+</code></pre>
+<p><strong>Writing files</strong>:</p>
+<pre><code class="language-java">// Write string (overwrites)
+Files.writeString(Path.of(&quot;output.txt&quot;), content);
+
+// Append
+Files.writeString(Path.of(&quot;log.txt&quot;), entry, StandardOpenOption.APPEND, StandardOpenOption.CREATE);
+</code></pre>
+<p><strong>Buffered I/O for performance</strong> (large binary files):</p>
+<pre><code class="language-java">try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream(file));
+     BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(dest))) {
+    byte[] buffer = new byte[8192];
+    int n;
+    while ((n = bis.read(buffer)) != -1) bos.write(buffer, 0, n);
+}
+</code></pre>
+<hr>
+<h2>Q24 — What is <code>instanceof</code> pattern matching and how does it reduce boilerplate? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Pattern matching for <code>instanceof</code> (Java 16+) combines the type check and cast into a single operation, eliminating the redundant explicit cast.</p>
+<pre><code class="language-java">// Old way — redundant cast
+if (event instanceof OrderCreatedEvent) {
+    OrderCreatedEvent orderEvent = (OrderCreatedEvent) event;
+    processOrder(orderEvent.getOrderId());
+}
+
+// Java 16+ pattern matching
+if (event instanceof OrderCreatedEvent orderEvent) {
+    processOrder(orderEvent.getOrderId());
+}
+
+// Combined with logical operators
+if (event instanceof OrderCreatedEvent e &amp;&amp; e.getStatus() == PENDING) {
+    processOrder(e.getOrderId());
+}
+</code></pre>
+<p><strong>In switch (Java 21)</strong>:</p>
+<pre><code class="language-java">void handleEvent(Object event) {
+    switch (event) {
+        case OrderCreatedEvent e -&gt; processOrder(e);
+        case PaymentProcessedEvent e -&gt; updateOrderStatus(e);
+        case null -&gt; log.warn(&quot;Null event received&quot;);
+        default -&gt; log.warn(&quot;Unknown event type: {}&quot;, event.getClass());
+    }
+}
+</code></pre>
+<hr>
+<h2>Q25 — What are the improvements in <code>java.time</code> API over <code>Date</code> and <code>Calendar</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The <code>java.time</code> API (Java 8+) replaced the legacy <code>Date</code>/<code>Calendar</code> which were mutable, thread-unsafe, and poorly designed.</p>
+<p><strong>Key types</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Description</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LocalDate</code></td>
+<td>Date without time/timezone</td>
+<td><code>2026-05-31</code></td>
+</tr>
+<tr>
+<td><code>LocalTime</code></td>
+<td>Time without date/timezone</td>
+<td><code>14:30:00</code></td>
+</tr>
+<tr>
+<td><code>LocalDateTime</code></td>
+<td>Date + time, no timezone</td>
+<td><code>2026-05-31T14:30:00</code></td>
+</tr>
+<tr>
+<td><code>ZonedDateTime</code></td>
+<td>Date + time + timezone</td>
+<td><code>2026-05-31T14:30:00+07:00[Asia/Bangkok]</code></td>
+</tr>
+<tr>
+<td><code>Instant</code></td>
+<td>Timestamp in UTC epoch</td>
+<td>Best for event timestamps</td>
+</tr>
+<tr>
+<td><code>Duration</code></td>
+<td>Amount of time (hours, minutes)</td>
+<td><code>Duration.ofSeconds(30)</code></td>
+</tr>
+<tr>
+<td><code>Period</code></td>
+<td>Amount of date (years, months, days)</td>
+<td><code>Period.ofDays(7)</code></td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: <code>Order.createdAt</code> uses <code>Instant</code> (UTC timestamp in DB). TTL calculations use <code>Duration</code>.</p>
+<pre><code class="language-java">// Order expiry: 24 hours after creation
+Instant expiry = order.getCreatedAt().plus(Duration.ofHours(24));
+boolean isExpired = Instant.now().isAfter(expiry);
+</code></pre>
+<hr>
+<h2>Q26 — What are <code>Collectors</code> in the Stream API and what are the most useful ones? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Collectors are terminal stream operations that accumulate stream elements into a result container.</p>
+<pre><code class="language-java">List&lt;Order&gt; orders = getOrders();
+
+// Group by status
+Map&lt;OrderStatus, List&lt;Order&gt;&gt; byStatus = orders.stream()
+    .collect(Collectors.groupingBy(Order::getStatus));
+
+// Count per status
+Map&lt;OrderStatus, Long&gt; countByStatus = orders.stream()
+    .collect(Collectors.groupingBy(Order::getStatus, Collectors.counting()));
+
+// Sum order totals
+BigDecimal totalRevenue = orders.stream()
+    .map(Order::getTotal)
+    .collect(Collectors.reducing(BigDecimal.ZERO, BigDecimal::add));
+
+// Partition into confirmed vs not
+Map&lt;Boolean, List&lt;Order&gt;&gt; partition = orders.stream()
+    .collect(Collectors.partitioningBy(o -&gt; o.getStatus() == CONFIRMED));
+
+// Join strings
+String orderIds = orders.stream()
+    .map(o -&gt; o.getId().toString())
+    .collect(Collectors.joining(&quot;, &quot;, &quot;[&quot;, &quot;]&quot;));
+
+// Collect to unmodifiable list (Java 10+)
+List&lt;OrderDto&gt; dtos = orders.stream().map(this::toDto)
+    .collect(Collectors.toUnmodifiableList());
+</code></pre>
+<hr>
+<h2>Q27 — What is <code>Spliterator</code> and how does parallel stream work? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A <code>Spliterator</code> (splittable iterator) is used by the Stream API to partition a data source for parallel processing.</p>
+<p><strong>Parallel stream</strong>:</p>
+<pre><code class="language-java">// Uses ForkJoinPool.commonPool() by default
+long confirmedCount = orders.parallelStream()
+    .filter(o -&gt; o.getStatus() == CONFIRMED)
+    .count();
+</code></pre>
+<p><strong>When parallel streams help</strong>:</p>
+<ul>
+<li>Large datasets (&gt; 10,000 elements).</li>
+<li>CPU-bound operations (no I/O, no blocking).</li>
+<li>Stateless, independent per-element processing.</li>
+</ul>
+<p><strong>When parallel streams hurt</strong>:</p>
+<ul>
+<li>Small datasets — thread coordination overhead exceeds benefit.</li>
+<li>I/O-bound operations — threads block, holding ForkJoin threads.</li>
+<li>Ordered operations (<code>findFirst</code>, <code>forEachOrdered</code>) — synchronization overhead.</li>
+<li>Shared mutable state — requires synchronization, negating parallelism benefit.</li>
+</ul>
+<p><strong>Custom thread pool</strong> (avoid monopolizing common pool):</p>
+<pre><code class="language-java">ForkJoinPool customPool = new ForkJoinPool(4);
+customPool.submit(() -&gt;
+    orders.parallelStream().filter(...).collect(...)
+).get();
+</code></pre>
+<hr>
+<h2>Q28 — How does Java handle exceptions and what is the difference between checked and unchecked? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Checked</th>
+<th>Unchecked</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Base class</td>
+<td><code>Exception</code></td>
+<td><code>RuntimeException</code> (subclass of Exception)</td>
+</tr>
+<tr>
+<td>Handling</td>
+<td>Compiler requires try-catch or <code>throws</code></td>
+<td>Optional</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td><code>IOException</code>, <code>SQLException</code></td>
+<td><code>NullPointerException</code>, <code>IllegalArgumentException</code></td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>Recoverable, expected failure</td>
+<td>Programming error, unrecoverable</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// Checked — must handle
+public String readFile(Path path) throws IOException {
+    return Files.readString(path);  // must declare or catch IOException
+}
+
+// Unchecked — optional handling
+public Order findOrder(UUID id) {
+    return orderRepo.findById(id)
+        .orElseThrow(() -&gt; new OrderNotFoundException(id)); // RuntimeException
+}
+</code></pre>
+<p><strong>Modern practice</strong>: Prefer unchecked exceptions for domain errors. Checked exceptions add noise and often lead to <code>catch (Exception e) { throw new RuntimeException(e); }</code> anti-patterns.</p>
+<p><strong>Spring</strong>: <code>DataAccessException</code> hierarchy is all unchecked — wraps checked JDBC exceptions transparently.</p>
+<hr>
+<h2>Q29 — What is the <code>@FunctionalInterface</code> annotation and why is it important? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@FunctionalInterface</code> marks an interface as intended for lambda use. The compiler enforces exactly one abstract method, preventing accidental addition of a second abstract method that would break all existing lambda implementations.</p>
+<pre><code class="language-java">@FunctionalInterface
+public interface OrderValidator {
+    ValidationResult validate(Order order);   // single abstract method
+
+    // Default methods are fine
+    default boolean isValid(Order order) {
+        return validate(order).isOk();
+    }
+
+    // Static helper methods are fine
+    static OrderValidator noOp() {
+        return order -&gt; ValidationResult.ok();
+    }
+}
+
+// Usage
+OrderValidator priceCheck = order -&gt; order.getTotal().compareTo(BigDecimal.ZERO) &gt; 0
+    ? ValidationResult.ok()
+    : ValidationResult.error(&quot;Price must be positive&quot;);
+
+OrderValidator combined = priceCheck
+    .andThen(stockCheck)    // compose validators
+    .andThen(addressCheck);
+</code></pre>
+<hr>
+<h2>Q30 — What are the performance benefits of using records over classes for DTOs in microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Records provide several performance and design benefits for DTO/event objects:</p>
+<p><strong>Compile-time savings</strong>:</p>
+<ul>
+<li>Auto-generated <code>equals</code>, <code>hashCode</code>, <code>toString</code> — no Lombok required.</li>
+<li>Immutability — no defensive copying needed.</li>
+<li><code>final</code> fields — JIT can optimize field access.</li>
+</ul>
+<p><strong>Memory</strong>:</p>
+<ul>
+<li>No field redundancy (records use compact object layout in modern JVMs).</li>
+<li>JVM optimizations: records are eligible for value-based optimization in future Java versions (Project Valhalla).</li>
+</ul>
+<p><strong>JSON serialization</strong> (Jackson 2.12+):</p>
+<pre><code class="language-java">// Jackson handles records natively — no extra annotations
+public record ProductDto(UUID id, String name, BigDecimal price) {}
+
+// Works out of the box
+objectMapper.readValue(json, ProductDto.class);
+objectMapper.writeValueAsString(new ProductDto(...));
+</code></pre>
+<p><strong>Kafka Avro</strong>: Records can implement Avro-generated interfaces if the schema fields match, simplifying event type usage.</p>
+<p><strong>Practical impact</strong>: Replacing 50-line POJOs + Lombok with 1-line records reduces codebase size, eliminates Lombok dependency issues, and leverages compiler-guaranteed correctness.</p>
+<p><strong>This system</strong>: Avro generated classes are not records (generated code), but application-layer DTOs (<code>CreateOrderRequest</code>, <code>OrderDto</code>, <code>ProductDto</code>) are ideal record candidates.</p>
+
+</main>
+</body>
+</html>
