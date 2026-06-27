@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PostgreSQL — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>PostgreSQL — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses four isolated PostgreSQL instances (one per service): user-service (port 5432), product-service (port 5433), order-service (port 5434), payment-service (port 5435). Schema migrations are managed by Flyway. JPA/Hibernate is used for ORM, HikariCP for connection pooling.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is ACID and why does it matter in a relational database? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+ACID defines the guarantees a database transaction must provide:</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Atomicity</strong></td>
+<td>All operations in a transaction succeed, or none do</td>
+<td>Order insert + inventory update — if inventory fails, order is rolled back</td>
+</tr>
+<tr>
+<td><strong>Consistency</strong></td>
+<td>Transaction brings DB from one valid state to another</td>
+<td>Foreign key constraints, NOT NULL constraints are enforced</td>
+</tr>
+<tr>
+<td><strong>Isolation</strong></td>
+<td>Concurrent transactions behave as if they ran serially</td>
+<td>Two users placing the last item order don&#39;t both see stock=1</td>
+</tr>
+<tr>
+<td><strong>Durability</strong></td>
+<td>Committed transactions survive crashes</td>
+<td>Power failure after commit does not lose the order</td>
+</tr>
+</tbody></table>
+<p><strong>Why microservices make ACID harder</strong>: ACID guarantees apply within a single DB. When order-service writes to its DB and payment-service writes to its DB, there is no distributed ACID — hence patterns like Saga and Outbox.</p>
+<p><strong>PostgreSQL</strong>: Fully ACID-compliant. Uses MVCC for isolation and WAL for durability.</p>
+<hr>
+<h2>Q2 — What is MVCC (Multi-Version Concurrency Control)? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+MVCC allows concurrent reads and writes without locking by maintaining multiple versions of each row.</p>
+<p><strong>How it works</strong>:</p>
+<ol>
+<li>Each row has <code>xmin</code> (transaction that created it) and <code>xmax</code> (transaction that deleted/updated it).</li>
+<li>When a transaction reads a row, it sees the version that was committed before the transaction started.</li>
+<li>Writers create new row versions rather than overwriting existing ones.</li>
+<li>Old versions are cleaned up by VACUUM.</li>
+</ol>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Readers never block writers.</li>
+<li>Writers never block readers.</li>
+<li>High concurrency for read-heavy workloads (product catalog reads, order status queries).</li>
+</ul>
+<p><strong>Consequence</strong>: UPDATE = insert new version + mark old version as deleted. This causes table bloat over time — VACUUM reclaims dead tuple space.</p>
+<pre><code class="language-sql">-- See dead tuples accumulating (needs VACUUM)
+SELECT relname, n_live_tup, n_dead_tup, last_vacuum 
+FROM pg_stat_user_tables
+WHERE relname = &#39;orders&#39;;
+</code></pre>
+<hr>
+<h2>Q3 — What are PostgreSQL isolation levels and what anomalies do they prevent? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+PostgreSQL supports four isolation levels, each preventing a different set of anomalies:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Dirty Read</th>
+<th>Non-Repeatable Read</th>
+<th>Phantom Read</th>
+<th>Serialization Anomaly</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>READ UNCOMMITTED</td>
+<td>Possible (treated as RC)</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible</td>
+</tr>
+<tr>
+<td>READ COMMITTED (default)</td>
+<td>Not possible</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible</td>
+</tr>
+<tr>
+<td>REPEATABLE READ</td>
+<td>Not possible</td>
+<td>Not possible</td>
+<td>Not possible</td>
+<td>Possible</td>
+</tr>
+<tr>
+<td>SERIALIZABLE</td>
+<td>Not possible</td>
+<td>Not possible</td>
+<td>Not possible</td>
+<td>Not possible</td>
+</tr>
+</tbody></table>
+<p><strong>Anomaly definitions</strong>:</p>
+<ul>
+<li><strong>Dirty read</strong>: Reading uncommitted changes from another transaction.</li>
+<li><strong>Non-repeatable read</strong>: Reading the same row twice returns different data (another transaction updated it).</li>
+<li><strong>Phantom read</strong>: Re-running a query returns different rows (another transaction inserted/deleted rows).</li>
+<li><strong>Serialization anomaly</strong>: Result is inconsistent with any serial execution order.</li>
+</ul>
+<p><strong>Setting isolation level</strong>:</p>
+<pre><code class="language-java">// Spring @Transactional
+@Transactional(isolation = Isolation.SERIALIZABLE)
+public void transferFunds(UUID from, UUID to, BigDecimal amount) {
+    // full serializable isolation — slowest but safest for financial operations
+}
+</code></pre>
+<p><strong>This system</strong>: Uses default <code>READ COMMITTED</code>. For order payment processing, <code>REPEATABLE READ</code> or <code>SERIALIZABLE</code> may be needed to prevent double payment.</p>
+<hr>
+<h2>Q4 — What is a PostgreSQL index and what types are available? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+An index is a separate data structure that speeds up data retrieval by providing a fast lookup path. Without an index, PostgreSQL performs a sequential scan (reads every row).</p>
+<p><strong>Index types</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Use case</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>B-tree</strong> (default)</td>
+<td>Equality, range queries, ordering</td>
+<td><code>WHERE status = &#39;CONFIRMED&#39;</code>, <code>ORDER BY created_at</code></td>
+</tr>
+<tr>
+<td><strong>Hash</strong></td>
+<td>Exact equality only (rare)</td>
+<td>UUID lookups (but B-tree works too)</td>
+</tr>
+<tr>
+<td><strong>GIN</strong></td>
+<td>Full-text search, JSONB containment, arrays</td>
+<td><code>WHERE metadata @&gt; &#39;{&quot;category&quot;: &quot;electronics&quot;}&#39;</code></td>
+</tr>
+<tr>
+<td><strong>GiST</strong></td>
+<td>Geometric data, ranges, full-text</td>
+<td><code>tsrange</code>, <code>geometry</code> types</td>
+</tr>
+<tr>
+<td><strong>BRIN</strong></td>
+<td>Very large tables with physical ordering</td>
+<td>Time-series logs (append-only)</td>
+</tr>
+<tr>
+<td><strong>Partial index</strong></td>
+<td>Index subset of rows</td>
+<td><code>WHERE status != &#39;COMPLETED&#39;</code> (index only pending orders)</td>
+</tr>
+</tbody></table>
+<p><strong>Creating indexes</strong>:</p>
+<pre><code class="language-sql">-- Standard B-tree
+CREATE INDEX idx_orders_customer_id ON orders(customer_id);
+
+-- Composite index (multi-column)
+CREATE INDEX idx_orders_status_created ON orders(status, created_at DESC);
+
+-- Partial index (only index active orders)
+CREATE INDEX idx_active_orders ON orders(customer_id)
+WHERE status IN (&#39;PENDING&#39;, &#39;CONFIRMED&#39;);
+
+-- Covering index (include frequently selected columns)
+CREATE INDEX idx_orders_covering ON orders(customer_id) INCLUDE (status, total_amount);
+</code></pre>
+<hr>
+<h2>Q5 — How do you analyze query performance in PostgreSQL? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Use <code>EXPLAIN ANALYZE</code> to see the query execution plan and actual execution statistics.</p>
+<pre><code class="language-sql">EXPLAIN ANALYZE
+SELECT o.id, o.status, o.total_amount
+FROM orders o
+WHERE o.customer_id = &#39;123e4567-e89b-12d3-a456-426614174000&#39;
+  AND o.status = &#39;CONFIRMED&#39;
+ORDER BY o.created_at DESC
+LIMIT 10;
+</code></pre>
+<p><strong>Reading the output</strong>:</p>
+<pre><code>Index Scan using idx_orders_customer_id on orders  (cost=0.28..8.30 rows=5 width=56) 
+                                                    (actual time=0.045..0.052 rows=3 loops=1)
+  Index Cond: (customer_id = &#39;...&#39;)
+  Filter: (status = &#39;CONFIRMED&#39;)
+  Rows Removed by Filter: 12
+Planning Time: 0.8 ms
+Execution Time: 0.1 ms
+</code></pre>
+<p><strong>Key things to look for</strong>:</p>
+<ul>
+<li><strong>Seq Scan</strong>: Bad on large tables — missing index.</li>
+<li><strong>actual rows vs estimated rows</strong>: Large discrepancy = stale statistics → run <code>ANALYZE orders</code>.</li>
+<li><strong>Rows Removed by Filter</strong>: Many rows removed means a better index is needed.</li>
+<li><strong>Nested Loop / Hash Join</strong>: Join strategy — nested loop is fine for small results, hash join for large.</li>
+<li><strong>Execution Time</strong>: Actual wall clock time including I/O.</li>
+</ul>
+<p><strong><code>pg_stat_statements</code></strong>: Track cumulative query statistics to find the slowest queries:</p>
+<pre><code class="language-sql">SELECT query, mean_exec_time, calls FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 10;
+</code></pre>
+<hr>
+<h2>Q6 — What is Flyway and how does it manage database migrations? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Flyway is a database migration tool that applies versioned SQL scripts in order, tracking which scripts have been applied in a <code>flyway_schema_history</code> table.</p>
+<p><strong>Migration file naming convention</strong>:</p>
+<pre><code>V1__create_orders_table.sql        (V = versioned, 1 = version, __ = separator)
+V2__add_order_status_index.sql
+V3__add_outbox_events_table.sql
+R__refresh_order_summary_view.sql  (R = repeatable — always re-run when checksum changes)
+</code></pre>
+<p><strong>Flyway workflow</strong>:</p>
+<ol>
+<li>On app startup, Flyway checks <code>flyway_schema_history</code>.</li>
+<li>Compares applied versions to scripts on classpath.</li>
+<li>Applies pending scripts in order.</li>
+<li>If a script fails, the migration stops (and the transaction is rolled back in supported DBs).</li>
+</ol>
+<p><strong>Configuration</strong>:</p>
+<pre><code class="language-yaml">spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false  # set true only when adding Flyway to existing DB
+    validate-on-migrate: true   # fail if applied migration checksums don&#39;t match files
+</code></pre>
+<p><strong>Critical rule</strong>: Never modify an applied migration script. Always create a new version to alter an existing object.</p>
+<hr>
+<h2>Q7 — What is JPA and how does Hibernate implement it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+JPA (Jakarta Persistence API) is a Java specification for ORM (Object-Relational Mapping). Hibernate is the most popular JPA implementation.</p>
+<p><strong>Core annotations</strong>:</p>
+<pre><code class="language-java">@Entity
+@Table(name = &quot;orders&quot;)
+public class Order {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = &quot;customer_id&quot;, nullable = false)
+    private UUID customerId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private OrderStatus status;
+
+    @Column(name = &quot;total_amount&quot;, precision = 10, scale = 2)
+    private BigDecimal totalAmount;
+
+    @CreationTimestamp
+    @Column(name = &quot;created_at&quot;, updatable = false)
+    private Instant createdAt;
+
+    @OneToMany(mappedBy = &quot;order&quot;, cascade = CascadeType.ALL, orphanRemoval = true)
+    private List&lt;OrderItem&gt; items = new ArrayList&lt;&gt;();
+}
+</code></pre>
+<p><strong>JPA Repository</strong> (Spring Data):</p>
+<pre><code class="language-java">public interface OrderRepository extends JpaRepository&lt;Order, UUID&gt; {
+    List&lt;Order&gt; findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
+    Optional&lt;Order&gt; findByIdAndCustomerId(UUID id, UUID customerId);
+
+    @Query(&quot;SELECT o FROM Order o WHERE o.status = :status AND o.createdAt &lt; :cutoff&quot;)
+    List&lt;Order&gt; findStalePendingOrders(@Param(&quot;status&quot;) OrderStatus status,
+                                       @Param(&quot;cutoff&quot;) Instant cutoff);
+}
+</code></pre>
+<hr>
+<h2>Q8 — What is the N+1 query problem and how do you solve it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+N+1 occurs when loading N parent entities triggers N additional queries to load their related entities, instead of one join query.</p>
+<p><strong>Example</strong>:</p>
+<pre><code class="language-java">// N+1: 1 query for orders + N queries for items (one per order)
+List&lt;Order&gt; orders = orderRepo.findAll();        // SELECT * FROM orders (returns N rows)
+for (Order o : orders) {
+    System.out.println(o.getItems().size());     // SELECT * FROM order_items WHERE order_id = ?
+}                                                // N times!
+</code></pre>
+<p><strong>Solutions</strong>:</p>
+<p><strong>1. <code>JOIN FETCH</code> in JPQL</strong>:</p>
+<pre><code class="language-java">@Query(&quot;SELECT o FROM Order o JOIN FETCH o.items WHERE o.customerId = :customerId&quot;)
+List&lt;Order&gt; findByCustomerIdWithItems(@Param(&quot;customerId&quot;) UUID customerId);
+</code></pre>
+<p><strong>2. <code>@EntityGraph</code></strong>:</p>
+<pre><code class="language-java">@EntityGraph(attributePaths = {&quot;items&quot;})
+List&lt;Order&gt; findByCustomerId(UUID customerId);
+</code></pre>
+<p><strong>3. <code>FetchType.EAGER</code></strong> (use with caution — always fetches, even when not needed):</p>
+<pre><code class="language-java">@OneToMany(fetch = FetchType.EAGER)
+private List&lt;OrderItem&gt; items;
+</code></pre>
+<p><strong>4. Batch fetch (<code>@BatchSize</code>)</strong>:</p>
+<pre><code class="language-java">@BatchSize(size = 20)
+@OneToMany
+private List&lt;OrderItem&gt; items;
+// Generates: SELECT * FROM order_items WHERE order_id IN (?, ?, ?, ...) — batches N queries into ⌈N/20⌉
+</code></pre>
+<p><strong>Detection</strong>: Enable SQL logging (<code>show-sql: true</code>) or use <code>p6spy</code> to see all queries fired.</p>
+<hr>
+<h2>Q9 — What is HikariCP and how do you tune the connection pool? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+HikariCP is the default JDBC connection pool in Spring Boot. It maintains a pool of pre-established DB connections for reuse, avoiding the latency of creating new connections per request.</p>
+<p><strong>Key configuration</strong>:</p>
+<pre><code class="language-yaml">spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 10          # max connections in pool
+      minimum-idle: 5                # idle connections maintained
+      connection-timeout: 30000      # max time to wait for connection (ms)
+      idle-timeout: 600000           # idle connection removed after 10 min
+      max-lifetime: 1800000          # connection recycled after 30 min
+      keepalive-time: 30000          # heartbeat to prevent idle timeout
+      pool-name: &quot;order-service-pool&quot;
+</code></pre>
+<p><strong>Sizing formula</strong> (Hikari documentation):</p>
+<pre><code>pool_size = (core_count * 2) + effective_spindle_count
+</code></pre>
+<p>For a 4-core machine with SSD: <code>4 * 2 + 1 = 9</code> → round to 10.</p>
+<p><strong>Monitoring</strong>:</p>
+<ul>
+<li><code>hikaricp.connections.active</code> (Micrometer)</li>
+<li><code>hikaricp.connections.pending</code> — high pending = pool too small</li>
+<li><code>hikaricp.connections.timeout</code> — requests waiting too long</li>
+</ul>
+<p><strong>This system</strong>: Each service has its own HikariCP pool. Typical microservice pool size: 5–20 depending on load.</p>
+<hr>
+<h2>Q10 — What is a transaction and how does <code>@Transactional</code> work in Spring? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A transaction is a unit of work that must complete fully or not at all. <code>@Transactional</code> in Spring wraps a method in a DB transaction using AOP (proxy).</p>
+<pre><code class="language-java">@Service
+public class OrderService {
+
+    @Transactional  // begin transaction before method, commit after, rollback on exception
+    public Order createOrder(CreateOrderRequest request) {
+        Order order = new Order(request);
+        orderRepository.save(order);
+
+        // If this throws, both the order save AND the outbox insert are rolled back
+        outboxRepository.save(new OutboxEvent(&quot;order.created&quot;, order.getId()));
+
+        return order;
+    }
+}
+</code></pre>
+<p><strong>Transaction propagation</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Propagation</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>REQUIRED</code> (default)</td>
+<td>Join existing transaction or create new</td>
+</tr>
+<tr>
+<td><code>REQUIRES_NEW</code></td>
+<td>Always create new transaction (suspends existing)</td>
+</tr>
+<tr>
+<td><code>SUPPORTS</code></td>
+<td>Join if exists, no transaction if not</td>
+</tr>
+<tr>
+<td><code>MANDATORY</code></td>
+<td>Must join existing transaction, else exception</td>
+</tr>
+<tr>
+<td><code>NOT_SUPPORTED</code></td>
+<td>Run without transaction</td>
+</tr>
+<tr>
+<td><code>NEVER</code></td>
+<td>Must not have transaction, else exception</td>
+</tr>
+</tbody></table>
+<p><strong>Pitfall</strong>: <code>@Transactional</code> only works when called via the Spring proxy. Calling <code>this.transactionalMethod()</code> from the same class bypasses the proxy — no transaction is started.</p>
+<hr>
+<h2>Q11 — What are PostgreSQL sequences and how do they differ from <code>gen_random_uuid()</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<p><strong>Sequences</strong> (auto-incrementing integers):</p>
+<pre><code class="language-sql">CREATE SEQUENCE orders_seq START 1 INCREMENT 1;
+
+CREATE TABLE orders (
+    id BIGINT DEFAULT nextval(&#39;orders_seq&#39;) PRIMARY KEY,
+    -- or with SERIAL/BIGSERIAL shorthand:
+);
+
+-- SERIAL is equivalent to:
+CREATE TABLE orders (id BIGSERIAL PRIMARY KEY, ...);
+</code></pre>
+<p><strong><code>gen_random_uuid()</code></strong> (UUID v4):</p>
+<pre><code class="language-sql">CREATE TABLE orders (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    ...
+);
+</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Sequence / BIGSERIAL</th>
+<th><code>gen_random_uuid()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Type</td>
+<td>Integer (8 bytes)</td>
+<td>UUID (16 bytes)</td>
+</tr>
+<tr>
+<td>Globally unique</td>
+<td>No (unique per table)</td>
+<td>Yes (globally unique)</td>
+</tr>
+<tr>
+<td>URL/API exposure</td>
+<td>Exposes record count (security risk)</td>
+<td>No enumeration risk</td>
+</tr>
+<tr>
+<td>Index performance</td>
+<td>Excellent (sequential inserts)</td>
+<td>Moderate (random inserts cause B-tree splits)</td>
+</tr>
+<tr>
+<td>Join performance</td>
+<td>Better (smaller key)</td>
+<td>Slightly worse</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Uses UUIDs (<code>gen_random_uuid()</code>) for all entity IDs. Good for distributed systems where records might be created in multiple places.</p>
+<hr>
+<h2>Q12 — What is VACUUM and why is it important? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Due to MVCC, PostgreSQL never overwrites rows — UPDATE creates a new row version, and DELETE marks the old version as dead. <strong>VACUUM</strong> reclaims storage from dead tuples and updates statistics.</p>
+<p><strong>Two modes</strong>:</p>
+<ul>
+<li><strong>VACUUM</strong> (lazy): Marks dead tuple space as reusable but does not return it to the OS.</li>
+<li><strong>VACUUM FULL</strong>: Rewrites the table, returning space to OS. Requires an exclusive lock — avoid during peak hours.</li>
+</ul>
+<p><strong>AUTOVACUUM</strong>: PostgreSQL automatically runs VACUUM when:</p>
+<ul>
+<li>20% + 50 rows of a table become dead tuples (default <code>autovacuum_vacuum_scale_factor = 0.2</code>).</li>
+</ul>
+<p><strong>Monitoring</strong>:</p>
+<pre><code class="language-sql">SELECT schemaname, relname, n_live_tup, n_dead_tup,
+       last_autovacuum, last_autoanalyze
+FROM pg_stat_user_tables
+ORDER BY n_dead_tup DESC;
+</code></pre>
+<p><strong>Transaction ID wraparound</strong>: PostgreSQL uses 32-bit transaction IDs. After ~2 billion transactions, IDs wrap. VACUUM prevents this by advancing the freeze horizon. If ignored, the database becomes read-only for emergency VACUUM (catastrophic).</p>
+<p><strong>This system</strong>: Autovacuum handles routine cleanup. Monitor <code>n_dead_tup</code> for tables with high UPDATE/DELETE rates (payments, order status updates).</p>
+<hr>
+<h2>Q13 — How do you use <code>SELECT FOR UPDATE</code> and when is it needed? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>SELECT FOR UPDATE</code> acquires a row-level lock when reading, preventing other transactions from updating those rows until the lock is released.</p>
+<p><strong>Use case</strong>: Check-then-act on stock inventory:</p>
+<pre><code class="language-sql">BEGIN;
+-- Lock the product row to prevent concurrent stock deductions
+SELECT id, stock_quantity FROM products WHERE id = ? FOR UPDATE;
+
+-- If stock &gt; 0, deduct
+UPDATE products SET stock_quantity = stock_quantity - 1 WHERE id = ? AND stock_quantity &gt; 0;
+COMMIT;
+</code></pre>
+<p>Without <code>FOR UPDATE</code>, two concurrent requests could both read <code>stock=1</code>, both decide to proceed, and both deduct — resulting in <code>stock=-1</code>.</p>
+<p><strong>Spring Data JPA</strong>:</p>
+<pre><code class="language-java">@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query(&quot;SELECT p FROM Product p WHERE p.id = :id&quot;)
+Optional&lt;Product&gt; findByIdForUpdate(@Param(&quot;id&quot;) UUID id);
+</code></pre>
+<p><strong><code>SKIP LOCKED</code></strong> (for queue processing — outbox poller):</p>
+<pre><code class="language-sql">SELECT * FROM outbox_events WHERE status = &#39;PENDING&#39;
+ORDER BY created_at
+LIMIT 10
+FOR UPDATE SKIP LOCKED;
+-- Skips rows locked by other processes — enables parallel polling workers
+</code></pre>
+<hr>
+<h2>Q14 — How do you model a many-to-many relationship in PostgreSQL? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Many-to-many requires a join table (junction table) with foreign keys to both parent tables.</p>
+<p><strong>Example: Orders and Products (order_items)</strong>:</p>
+<pre><code class="language-sql">CREATE TABLE order_items (
+    id          UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    order_id    UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id  UUID NOT NULL REFERENCES products(id),
+    quantity    INT NOT NULL CHECK (quantity &gt; 0),
+    unit_price  NUMERIC(10, 2) NOT NULL,  -- snapshot of price at order time
+    UNIQUE(order_id, product_id)           -- one line per product per order
+);
+</code></pre>
+<p><strong>JPA mapping</strong>:</p>
+<pre><code class="language-java">@Entity
+public class OrderItem {
+    @Id @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;order_id&quot;)
+    private Order order;
+
+    @Column(name = &quot;product_id&quot;)
+    private UUID productId;   // UUID, not @ManyToOne — cross-service reference
+
+    private int quantity;
+    private BigDecimal unitPrice;
+}
+</code></pre>
+<p><strong>Note</strong>: <code>productId</code> is a UUID, not a JPA <code>@ManyToOne</code> relation — because product data lives in <code>product-service</code>&#39;s separate database. Cross-service relationships use IDs, not JPA joins.</p>
+<hr>
+<h2>Q15 — What is JSONB and when should you use it in PostgreSQL? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+PostgreSQL supports two JSON types:</p>
+<ul>
+<li><strong><code>json</code></strong>: Stores JSON as text. Validates JSON syntax. No indexing.</li>
+<li><strong><code>jsonb</code></strong>: Stores JSON in binary format. Parsed on insert. Supports GIN indexing. Slightly larger storage. Recommended.</li>
+</ul>
+<p><strong>JSONB use cases</strong>:</p>
+<pre><code class="language-sql">-- Store semi-structured event metadata
+CREATE TABLE outbox_events (
+    id          UUID PRIMARY KEY,
+    event_type  VARCHAR(100) NOT NULL,
+    payload     JSONB NOT NULL,
+    metadata    JSONB,              -- headers, trace IDs, etc.
+    created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+-- Query JSONB
+SELECT * FROM outbox_events
+WHERE payload-&gt;&gt;&#39;orderId&#39; = &#39;123&#39;      -- text extraction
+  AND payload @&gt; &#39;{&quot;status&quot;: &quot;PENDING&quot;}&#39;;  -- containment check
+
+-- GIN index for JSONB queries
+CREATE INDEX idx_outbox_payload ON outbox_events USING GIN (payload);
+</code></pre>
+<p><strong>When to use JSONB</strong>:</p>
+<ul>
+<li>Polymorphic data where schema varies per record type.</li>
+<li>Event sourcing (events have different payloads).</li>
+<li>Storing external API responses without knowing the full schema.</li>
+</ul>
+<p><strong>When NOT to use</strong>: If you always query specific fields, use typed columns + indexes — they&#39;re faster and type-safe.</p>
+<hr>
+<h2>Q16 — What is connection pooling and why is it important? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Each PostgreSQL connection requires a dedicated backend process (~5–10 MB RAM). Without pooling, every request creates a new connection — slow and resource-exhausting.</p>
+<p><strong>Connection pool flow</strong>:</p>
+<pre><code>App request → HikariCP pool:
+  Pool has idle connection → return it immediately (fast path)
+  Pool is full, all busy → wait (up to connection-timeout)
+  Pool below max → create new connection (slow path)
+
+Request completes → return connection to pool (not closed)
+</code></pre>
+<p><strong>External pooler (PgBouncer)</strong>:
+For very high concurrency, HikariCP + direct connections can overwhelm PostgreSQL. PgBouncer sits between app and PostgreSQL:</p>
+<ul>
+<li><strong>Transaction pooling</strong>: Connection returned to PgBouncer pool after each transaction (most efficient).</li>
+<li><strong>Session pooling</strong>: Connection held for entire client session.</li>
+</ul>
+<p><strong>PostgreSQL max connections</strong>: Default 100. With 6 services × 10 connections = 60 connections — within limits. With 10 instances × 6 services × 10 = 600 — exceeds limits → need PgBouncer.</p>
+<hr>
+<h2>Q17 — What is Write-Ahead Logging (WAL) and how does it ensure durability? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+WAL (Write-Ahead Logging) is PostgreSQL&#39;s durability mechanism. Before any data page is written to disk, the change is first written to the WAL log.</p>
+<p><strong>How it works</strong>:</p>
+<ol>
+<li>Transaction commits → WAL record written to WAL buffer.</li>
+<li><code>fsync()</code> flushes WAL to disk (durability guarantee).</li>
+<li>Data pages are written to disk lazily (later, by background writer).</li>
+<li>On crash, PostgreSQL replays WAL records to recover uncommitted changes.</li>
+</ol>
+<p><strong>Benefits beyond durability</strong>:</p>
+<ul>
+<li><strong>Replication</strong>: Standby servers replay WAL from primary — logical and physical replication.</li>
+<li><strong>Point-in-time recovery (PITR)</strong>: Archive WAL files → restore to any point in time.</li>
+<li><strong>Logical decoding</strong>: Parse WAL to extract change events (used by Debezium CDC).</li>
+</ul>
+<p><strong>Logical replication (Debezium alternative to outbox poller)</strong>:</p>
+<pre><code class="language-sql">-- Enable logical replication in postgresql.conf
+wal_level = logical
+
+-- Create publication for outbox table
+CREATE PUBLICATION outbox_pub FOR TABLE outbox_events;
+</code></pre>
+<p>Debezium reads the WAL stream, eliminating the polling outbox pattern.</p>
+<hr>
+<h2>Q18 — How do you handle full-text search in PostgreSQL? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+PostgreSQL has built-in full-text search via <code>tsvector</code> and <code>tsquery</code>.</p>
+<p><strong>Setup</strong>:</p>
+<pre><code class="language-sql">-- Add tsvector column for full-text search on products
+ALTER TABLE products ADD COLUMN search_vector tsvector;
+
+-- Update with weighted vectors (A = highest weight)
+UPDATE products SET search_vector =
+    setweight(to_tsvector(&#39;english&#39;, coalesce(name, &#39;&#39;)), &#39;A&#39;) ||
+    setweight(to_tsvector(&#39;english&#39;, coalesce(description, &#39;&#39;)), &#39;B&#39;);
+
+-- GIN index for fast full-text search
+CREATE INDEX idx_products_fts ON products USING GIN (search_vector);
+
+-- Update automatically via trigger
+CREATE TRIGGER update_product_search
+BEFORE INSERT OR UPDATE ON products
+FOR EACH ROW EXECUTE FUNCTION tsvector_update_trigger(
+    search_vector, &#39;pg_catalog.english&#39;, name, description);
+</code></pre>
+<p><strong>Querying</strong>:</p>
+<pre><code class="language-sql">SELECT id, name, ts_rank(search_vector, query) AS rank
+FROM products, to_tsquery(&#39;english&#39;, &#39;laptop &amp; gaming&#39;) query
+WHERE search_vector @@ query
+ORDER BY rank DESC
+LIMIT 20;
+</code></pre>
+<p><strong>vs Elasticsearch</strong>: PostgreSQL FTS works for moderate datasets. For large-scale, faceted, fuzzy search → Elasticsearch.</p>
+<hr>
+<h2>Q19 — What is table partitioning and when should you use it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Partitioning divides a large table into smaller physical sub-tables (partitions), improving query performance and maintenance.</p>
+<p><strong>Range partitioning by date</strong> (logs, orders):</p>
+<pre><code class="language-sql">CREATE TABLE orders (
+    id         UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    status     VARCHAR(20),
+    ...
+) PARTITION BY RANGE (created_at);
+
+-- Monthly partitions
+CREATE TABLE orders_2026_01 PARTITION OF orders
+    FOR VALUES FROM (&#39;2026-01-01&#39;) TO (&#39;2026-02-01&#39;);
+
+CREATE TABLE orders_2026_02 PARTITION OF orders
+    FOR VALUES FROM (&#39;2026-02-01&#39;) TO (&#39;2026-03-01&#39;);
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li><strong>Partition pruning</strong>: <code>WHERE created_at &gt; &#39;2026-01-01&#39;</code> only scans relevant partitions.</li>
+<li><strong>Maintenance</strong>: Drop old partitions in milliseconds (<code>DROP TABLE orders_2024_01</code>).</li>
+<li><strong>Parallel queries</strong>: Scan multiple partitions in parallel.</li>
+</ul>
+<p><strong>When to use</strong>: Tables with &gt; 10 million rows, natural range (time) or list (status, tenant) partitioning key, and queries that typically access a subset of partitions.</p>
+<p><strong>This system</strong>: Not currently partitioned. <code>orders</code> table would benefit from monthly partitioning at scale (millions of orders per month).</p>
+<hr>
+<h2>Q20 — What are common PostgreSQL data types and how do you choose between them? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Recommended Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Integer IDs</td>
+<td><code>BIGSERIAL</code> or <code>UUID</code></td>
+<td>BIGSERIAL for sequences, UUID for distributed</td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>TEXT</code></td>
+<td>No length limit; use <code>VARCHAR(n)</code> only for enforced max</td>
+</tr>
+<tr>
+<td>Status/enum</td>
+<td><code>VARCHAR(20)</code> or <code>TEXT</code> with CHECK</td>
+<td>Avoid native <code>ENUM</code> (hard to alter)</td>
+</tr>
+<tr>
+<td>Decimal money</td>
+<td><code>NUMERIC(10, 2)</code></td>
+<td>Never <code>FLOAT</code> for money (floating point imprecision)</td>
+</tr>
+<tr>
+<td>Timestamps</td>
+<td><code>TIMESTAMPTZ</code></td>
+<td>Always store with timezone; normalizes to UTC internally</td>
+</tr>
+<tr>
+<td>Boolean</td>
+<td><code>BOOLEAN</code></td>
+<td><code>TRUE</code>/<code>FALSE</code>/<code>NULL</code></td>
+</tr>
+<tr>
+<td>JSON</td>
+<td><code>JSONB</code></td>
+<td>Prefer over <code>json</code> for indexing</td>
+</tr>
+<tr>
+<td>IPs</td>
+<td><code>INET</code> or <code>CIDR</code></td>
+<td>Supports IP arithmetic and indexing</td>
+</tr>
+<tr>
+<td>Binary</td>
+<td><code>BYTEA</code></td>
+<td>Small blobs; large files go to object storage</td>
+</tr>
+<tr>
+<td>Array</td>
+<td><code>INTEGER[]</code>, <code>TEXT[]</code></td>
+<td>GIN indexable; avoid for relational data</td>
+</tr>
+</tbody></table>
+<p><strong>Money pitfall</strong>:</p>
+<pre><code class="language-sql">-- WRONG: floating point imprecision
+price DOUBLE PRECISION;
+
+-- CORRECT: exact decimal
+price NUMERIC(10, 2);  -- up to 99,999,999.99
+</code></pre>
+<hr>
+<h2>Q21 — How do you detect and resolve deadlocks in PostgreSQL? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A deadlock occurs when two transactions each hold a lock the other needs:</p>
+<ul>
+<li>Transaction A holds lock on Order → waits for Product.</li>
+<li>Transaction B holds lock on Product → waits for Order.</li>
+</ul>
+<p><strong>PostgreSQL handles deadlocks automatically</strong>: Detects the cycle after <code>deadlock_timeout</code> (default 1 second) and rolls back one transaction (the &quot;victim&quot;), allowing the other to proceed.</p>
+<p><strong>Detection</strong>:</p>
+<pre><code class="language-sql">-- Check current locks
+SELECT pid, relation::regclass, mode, granted
+FROM pg_locks l JOIN pg_class c ON l.relation = c.oid
+WHERE NOT granted;
+
+-- Check waiting queries
+SELECT pid, query, state, wait_event_type, wait_event
+FROM pg_stat_activity
+WHERE wait_event_type = &#39;Lock&#39;;
+</code></pre>
+<p><strong>Log deadlocks</strong>:</p>
+<pre><code>log_min_duration_statement = 1000  # log queries &gt; 1s
+deadlock_timeout = 1s
+log_lock_waits = on
+</code></pre>
+<p><strong>Prevention strategies</strong>:</p>
+<ol>
+<li><strong>Consistent lock ordering</strong>: Always lock resources in the same order across all transactions (A before B, never B before A).</li>
+<li><strong>Minimize transaction scope</strong>: Hold locks for as short a time as possible.</li>
+<li><strong>Use <code>SKIP LOCKED</code></strong>: For queue processing, skip locked rows instead of waiting.</li>
+<li><strong>Optimistic locking</strong> (JPA <code>@Version</code>): No DB lock; retry on conflict.</li>
+</ol>
+<hr>
+<h2>Q22 — What is logical replication and how does Debezium use it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Logical replication streams decoded row changes (INSERT/UPDATE/DELETE) from PostgreSQL&#39;s WAL to external consumers, without requiring the consumer to understand PostgreSQL&#39;s binary format.</p>
+<p><strong>Setup</strong>:</p>
+<pre><code class="language-sql">-- postgresql.conf
+wal_level = logical
+max_replication_slots = 5
+max_wal_senders = 5
+
+-- Create replication slot for Debezium
+SELECT pg_create_logical_replication_slot(&#39;debezium_slot&#39;, &#39;pgoutput&#39;);
+</code></pre>
+<p><strong>Debezium connector</strong> (replaces outbox poller):</p>
+<pre><code class="language-json">{
+  &quot;connector.class&quot;: &quot;io.debezium.connector.postgresql.PostgresConnector&quot;,
+  &quot;database.hostname&quot;: &quot;postgres&quot;,
+  &quot;database.dbname&quot;: &quot;orderdb&quot;,
+  &quot;slot.name&quot;: &quot;debezium_slot&quot;,
+  &quot;table.include.list&quot;: &quot;public.outbox_events&quot;,
+  &quot;transforms&quot;: &quot;outbox&quot;,
+  &quot;transforms.outbox.type&quot;: &quot;io.debezium.transforms.outbox.EventRouter&quot;
+}
+</code></pre>
+<p><strong>Benefits over outbox poller</strong>:</p>
+<ul>
+<li>Sub-millisecond latency (streaming vs polling interval).</li>
+<li>No DB polling overhead.</li>
+<li>Captures ALL changes (not just INSERT — also UPDATE/DELETE).</li>
+<li>One Debezium connector per DB instead of one poller per service.</li>
+</ul>
+<p><strong>Trade-off</strong>: Adds Debezium + Kafka Connect infrastructure complexity.</p>
+<hr>
+<h2>Q23 — How do you implement pagination in PostgreSQL efficiently? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<strong>Offset-based pagination</strong> (simple but slow for deep pages):</p>
+<pre><code class="language-sql">SELECT * FROM orders
+WHERE customer_id = ?
+ORDER BY created_at DESC
+LIMIT 20 OFFSET 200;  -- skips 200 rows before returning 20
+</code></pre>
+<p>Problem: PostgreSQL reads and discards the first 200 rows — slow for large offsets.</p>
+<p><strong>Cursor-based (keyset) pagination</strong> (efficient for all pages):</p>
+<pre><code class="language-sql">-- First page
+SELECT * FROM orders WHERE customer_id = ?
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+
+-- Next page (using last row&#39;s values as cursor)
+SELECT * FROM orders
+WHERE customer_id = ?
+  AND (created_at, id) &lt; (:lastCreatedAt, :lastId)  -- keyset condition
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+</code></pre>
+<p><strong>Benefits</strong>: Constant performance regardless of page depth. Uses the index efficiently.</p>
+<p><strong>Spring Data</strong> (offset):</p>
+<pre><code class="language-java">Page&lt;Order&gt; findByCustomerId(UUID customerId, Pageable pageable);
+// Usage: PageRequest.of(0, 20, Sort.by(&quot;createdAt&quot;).descending())
+</code></pre>
+<p><strong>Spring Data</strong> (keyset — requires Blaze-Persistence or custom query):</p>
+<pre><code class="language-java">@Query(&quot;SELECT o FROM Order o WHERE o.customerId = :id AND o.createdAt &lt; :cursor ORDER BY o.createdAt DESC&quot;)
+List&lt;Order&gt; findNextPage(@Param(&quot;id&quot;) UUID id, @Param(&quot;cursor&quot;) Instant cursor, Pageable pageable);
+</code></pre>
+<hr>
+<h2>Q24 — What is <code>pg_stat_activity</code> and how do you use it to monitor running queries? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>pg_stat_activity</code> is a system view showing currently active database sessions and their current query.</p>
+<pre><code class="language-sql">-- All active queries sorted by duration
+SELECT pid, usename, application_name, state,
+       now() - query_start AS duration,
+       left(query, 100) AS query_snippet
+FROM pg_stat_activity
+WHERE state != &#39;idle&#39;
+ORDER BY duration DESC;
+
+-- Find long-running queries (&gt; 5 seconds)
+SELECT pid, now() - query_start AS duration, query
+FROM pg_stat_activity
+WHERE state = &#39;active&#39;
+  AND query_start &lt; now() - interval &#39;5 seconds&#39;;
+
+-- Kill a stuck query
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+WHERE query LIKE &#39;%outbox_events%&#39; AND state = &#39;active&#39; AND pid != pg_backend_pid();
+</code></pre>
+<p><strong>Key columns</strong>:</p>
+<ul>
+<li><code>state</code>: <code>active</code>, <code>idle</code>, <code>idle in transaction</code> (potential lock holder), <code>disabled</code>.</li>
+<li><code>wait_event_type</code> / <code>wait_event</code>: What is the backend waiting for (Lock, IO, Client).</li>
+<li><code>query</code>: Currently executing SQL.</li>
+<li><code>application_name</code>: Set via JDBC URL (<code>applicationName=order-service</code>) to identify which service.</li>
+</ul>
+<hr>
+<h2>Q25 — What is <code>EXPLAIN</code> vs <code>EXPLAIN ANALYZE</code> and when to use each? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>EXPLAIN</code></th>
+<th><code>EXPLAIN ANALYZE</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Executes query</td>
+<td>No (estimate only)</td>
+<td>Yes (runs the query!)</td>
+</tr>
+<tr>
+<td>Shows actual rows</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Shows actual time</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Safe on production</td>
+<td>Yes</td>
+<td>Careful — runs the query!</td>
+</tr>
+</tbody></table>
+<p><strong><code>EXPLAIN</code></strong>: Shows what the query planner thinks it will do. Useful for checking if the right index will be used without running an expensive query.</p>
+<p><strong><code>EXPLAIN ANALYZE</code></strong>: Actually executes the query and compares planned vs actual. Use when <code>EXPLAIN</code> shows the planner is wrong.</p>
+<p><strong>Caution</strong>: Never run <code>EXPLAIN ANALYZE</code> on a destructive query (UPDATE, DELETE) in production — it executes! Wrap in a transaction and rollback:</p>
+<pre><code class="language-sql">BEGIN;
+EXPLAIN ANALYZE UPDATE orders SET status = &#39;CANCELLED&#39; WHERE created_at &lt; &#39;2020-01-01&#39;;
+ROLLBACK;
+</code></pre>
+<p><strong><code>EXPLAIN (ANALYZE, BUFFERS)</code></strong>: Also shows cache hits/misses — useful for I/O optimization:</p>
+<pre><code class="language-sql">EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+SELECT * FROM orders WHERE customer_id = &#39;...&#39; ORDER BY created_at DESC;
+</code></pre>
+<hr>
+<h2>Q26 — How do you implement optimistic locking with PostgreSQL and JPA? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Optimistic locking assumes conflicts are rare. Instead of locking rows on read, it checks that the row hasn&#39;t changed when writing. Uses a version counter.</p>
+<pre><code class="language-java">@Entity
+public class Product {
+    @Id private UUID id;
+
+    private int stockQuantity;
+
+    @Version  // JPA version field
+    private Long version;
+}
+</code></pre>
+<p><strong>How it works</strong>:</p>
+<ol>
+<li>Read: <code>SELECT * FROM products WHERE id = ?</code> → returns <code>{stockQuantity: 10, version: 5}</code>.</li>
+<li>Update: <code>UPDATE products SET stock_quantity = 9, version = 6 WHERE id = ? AND version = 5</code>.</li>
+<li>If another transaction updated version to 6 between step 1 and 2: <code>UPDATE</code> affects 0 rows → JPA throws <code>OptimisticLockException</code>.</li>
+<li>Caller retries with fresh data.</li>
+</ol>
+<pre><code class="language-java">@Retryable(retryFor = OptimisticLockException.class, maxAttempts = 3)
+@Transactional
+public void deductStock(UUID productId, int quantity) {
+    Product product = productRepo.findById(productId).orElseThrow();
+    if (product.getStockQuantity() &lt; quantity) throw new InsufficientStockException();
+    product.setStockQuantity(product.getStockQuantity() - quantity);
+    productRepo.save(product);  // fails on version conflict → triggers retry
+}
+</code></pre>
+<hr>
+<h2>Q27 — What is the difference between <code>TRUNCATE</code> and <code>DELETE</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>DELETE</code></th>
+<th><code>TRUNCATE</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Removes rows</td>
+<td>One by one (MVCC)</td>
+<td>All at once (drops and recreates storage)</td>
+</tr>
+<tr>
+<td>WAL logging</td>
+<td>Every row logged</td>
+<td>Minimal logging</td>
+</tr>
+<tr>
+<td>Triggers</td>
+<td>Fires row-level triggers</td>
+<td>Does NOT fire row-level triggers</td>
+</tr>
+<tr>
+<td><code>WHERE</code> clause</td>
+<td>Yes — partial delete</td>
+<td>No — removes ALL rows</td>
+</tr>
+<tr>
+<td>Transaction safe</td>
+<td>Yes — fully transactional</td>
+<td>Yes — transactional in PostgreSQL</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Slow on large tables</td>
+<td>Very fast</td>
+</tr>
+<tr>
+<td>Resets sequences</td>
+<td>No</td>
+<td>Optional: <code>TRUNCATE ... RESTART IDENTITY</code></td>
+</tr>
+<tr>
+<td>Foreign keys</td>
+<td>Respects FK constraints</td>
+<td>Respects FK (must cascade or have no children)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-sql">-- Delete specific rows
+DELETE FROM outbox_events WHERE status = &#39;PUBLISHED&#39; AND created_at &lt; now() - interval &#39;7 days&#39;;
+
+-- Remove all rows quickly (e.g., for test cleanup)
+TRUNCATE outbox_events RESTART IDENTITY;
+</code></pre>
+<p><strong>This system</strong>: Test setup uses <code>@Transactional</code> rollback (Spring Test) or Testcontainers with fresh containers. <code>TRUNCATE</code> is used in <code>@BeforeEach</code> for integration tests that need clean state.</p>
+<hr>
+<h2>Q28 — What is connection string security and how do you protect DB credentials? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Database connection strings contain passwords — exposing them in source code or logs is a critical security vulnerability (OWASP A02: Cryptographic Failures, A05: Security Misconfiguration).</p>
+<p><strong>Anti-patterns</strong> (never do):</p>
+<pre><code class="language-yaml"># WRONG — hardcoded in source code
+spring.datasource.password: MyPassword123
+</code></pre>
+<p><strong>Secure approaches</strong>:</p>
+<p><strong>1. Environment variables</strong>:</p>
+<pre><code class="language-yaml">spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:5432/orderdb
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}  # injected from environment
+</code></pre>
+<p><strong>2. Docker secrets</strong> (Docker Swarm/Kubernetes secrets):</p>
+<pre><code class="language-yaml"># Kubernetes Secret
+kubectl create secret generic db-secret --from-literal=password=secret123
+
+# Pod spec mounts secret as env var
+env:
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: db-secret
+        key: password
+</code></pre>
+<p><strong>3. Vault / AWS Secrets Manager</strong>: Rotate credentials without redeployment. Spring Cloud Vault or AWS Parameter Store integration.</p>
+<p><strong>This system</strong>: Docker Compose uses environment variables loaded from <code>.env</code> file (git-ignored). Production would use Kubernetes secrets or Vault.</p>
+<hr>
+<h2>Q29 — How do you perform a database backup and restore in PostgreSQL? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<strong><code>pg_dump</code></strong> — logical backup (SQL format):</p>
+<pre><code class="language-bash"># Backup single database
+pg_dump -h localhost -U postgres -d orderdb -F c -f orderdb.dump
+
+# Restore
+pg_restore -h localhost -U postgres -d orderdb_restored orderdb.dump
+</code></pre>
+<p><strong><code>pg_dumpall</code></strong> — backup all databases + global objects (roles):</p>
+<pre><code class="language-bash">pg_dumpall -h localhost -U postgres &gt; full_backup.sql
+</code></pre>
+<p><strong>Formats</strong>:</p>
+<ul>
+<li><code>-F p</code> (plain): SQL text — portable, human-readable, no parallelism.</li>
+<li><code>-F c</code> (custom): Compressed, supports parallel restore, recommended.</li>
+<li><code>-F d</code> (directory): One file per table, supports <code>pg_restore -j 4</code> parallel restore.</li>
+</ul>
+<p><strong>Continuous backup with WAL archiving</strong>:</p>
+<pre><code>base backup (pg_basebackup) + WAL archive → point-in-time recovery
+</code></pre>
+<p><strong>This system</strong>: Docker Compose data persists in named volumes. For production: automated nightly <code>pg_dump</code> to S3, with WAL archiving for PITR.</p>
+<hr>
+<h2>Q30 — How do you design the database schema for the outbox pattern? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The outbox table must support: transactional writes with business data, polling for unpublished events, marking events as published, and DLT for permanently failed events.</p>
+<pre><code class="language-sql">CREATE TABLE outbox_events (
+    id            UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    aggregate_id  UUID NOT NULL,          -- the entity ID (order_id, payment_id)
+    aggregate_type VARCHAR(100) NOT NULL,  -- &#39;Order&#39;, &#39;Payment&#39;
+    event_type    VARCHAR(200) NOT NULL,   -- &#39;OrderCreatedEvent&#39;
+    topic         VARCHAR(200) NOT NULL,   -- &#39;order.created&#39;
+    payload       JSONB NOT NULL,          -- serialized event (Avro bytes or JSON)
+    headers       JSONB,                   -- Kafka headers (traceId, correlationId)
+    status        VARCHAR(20) NOT NULL DEFAULT &#39;PENDING&#39;,  -- PENDING, PUBLISHED, FAILED
+    attempts      INT NOT NULL DEFAULT 0,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    published_at  TIMESTAMPTZ,
+    last_error    TEXT
+);
+
+-- Index for efficient polling (poller queries pending events by created_at)
+CREATE INDEX idx_outbox_pending ON outbox_events(created_at)
+WHERE status = &#39;PENDING&#39;;
+
+-- Index for aggregate lookups (debugging)
+CREATE INDEX idx_outbox_aggregate ON outbox_events(aggregate_id, aggregate_type);
+</code></pre>
+<p><strong>Poller query with <code>SKIP LOCKED</code></strong> (safe parallel poller):</p>
+<pre><code class="language-sql">SELECT * FROM outbox_events
+WHERE status = &#39;PENDING&#39; AND attempts &lt; 5
+ORDER BY created_at ASC
+LIMIT 100
+FOR UPDATE SKIP LOCKED;
+</code></pre>
+<p>This design supports multiple poller instances running in parallel without duplicate publishing.</p>
+
+</main>
+</body>
+</html>
