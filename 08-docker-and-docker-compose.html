@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Docker & Docker Compose — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Docker &amp; Docker Compose — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses Docker Compose with 14 containers: 6 Spring Boot services + 4 PostgreSQL instances + Apache Kafka (KRaft) + Confluent Schema Registry + Redis + Zipkin. All services communicate on a Docker bridge network. Testcontainers is used in integration tests to spin up real infrastructure.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is Docker and what problem does it solve? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Docker is a containerization platform that packages an application and all its dependencies into a portable, isolated container. Containers run consistently across any environment (developer laptop, CI, staging, production).</p>
+<p><strong>Problems it solves</strong>:</p>
+<ul>
+<li><strong>&quot;Works on my machine&quot;</strong>: The container includes the exact JDK version, libraries, and config — the same image runs everywhere.</li>
+<li><strong>Dependency isolation</strong>: Multiple services can use different JDK/library versions without conflict.</li>
+<li><strong>Reproducible environments</strong>: Dev, staging, and production use the same image.</li>
+<li><strong>Fast startup</strong>: Containers start in seconds (no OS boot like VMs).</li>
+<li><strong>Efficient resources</strong>: Containers share the host OS kernel (no hypervisor overhead).</li>
+</ul>
+<p><strong>Docker vs VM</strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Virtual Machine</th>
+<th>Docker Container</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>OS</td>
+<td>Full guest OS per VM</td>
+<td>Shares host kernel</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>GBs</td>
+<td>MBs</td>
+</tr>
+<tr>
+<td>Startup time</td>
+<td>Minutes</td>
+<td>Seconds</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>Strong (hypervisor)</td>
+<td>Process-level namespaces</td>
+</tr>
+<tr>
+<td>Resource use</td>
+<td>High</td>
+<td>Low</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>Q2 — What is a Docker image and how is it different from a container? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<ul>
+<li><strong>Image</strong>: A read-only template containing the application code, runtime, libraries, and config. Built from a <code>Dockerfile</code>. Stored in layers.</li>
+<li><strong>Container</strong>: A running (or stopped) instance of an image. Containers are ephemeral — when deleted, any state not stored in a volume is lost.</li>
+</ul>
+<pre><code>Image (read-only) → Container (image + writable layer)
+</code></pre>
+<p><strong>Analogy</strong>: Image = class definition; Container = object instance.</p>
+<p><strong>Key commands</strong>:</p>
+<pre><code class="language-bash"># Build image from Dockerfile in current directory
+docker build -t order-service:1.0.0 .
+
+# Run a container from the image
+docker run -d -p 8083:8083 --name order-service order-service:1.0.0
+
+# List running containers
+docker ps
+
+# See all containers (including stopped)
+docker ps -a
+
+# Remove container
+docker rm -f order-service
+
+# List images
+docker images
+
+# Remove image
+docker rmi order-service:1.0.0
+</code></pre>
+<hr>
+<h2>Q3 — What is a Dockerfile and what are the key instructions? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A Dockerfile is a text file containing instructions for building a Docker image. Each instruction creates a new layer.</p>
+<pre><code class="language-dockerfile"># Base image
+FROM eclipse-temurin:21-jre
+
+# Set working directory
+WORKDIR /app
+
+# Copy application JAR (built externally with Maven)
+COPY target/order-service-1.0.0-SNAPSHOT.jar app.jar
+
+# Expose port (documentation only — doesn&#39;t publish the port)
+EXPOSE 8083
+
+# Environment variables with defaults
+ENV SPRING_PROFILES_ACTIVE=docker
+ENV JAVA_OPTS=&quot;-Xms256m -Xmx512m&quot;
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD curl -f http://localhost:8083/actuator/health || exit 1
+
+# Command to run
+ENTRYPOINT [&quot;sh&quot;, &quot;-c&quot;, &quot;java $JAVA_OPTS -jar app.jar&quot;]
+</code></pre>
+<p><strong>Key instructions</strong>:</p>
+<ul>
+<li><code>FROM</code>: Base image.</li>
+<li><code>WORKDIR</code>: Set working directory for subsequent instructions.</li>
+<li><code>COPY</code> / <code>ADD</code>: Copy files into image.</li>
+<li><code>RUN</code>: Execute shell command during build (creates a layer).</li>
+<li><code>ENV</code>: Set environment variable.</li>
+<li><code>EXPOSE</code>: Document port (does not publish).</li>
+<li><code>ENTRYPOINT</code>: Default executable (not overridable easily).</li>
+<li><code>CMD</code>: Default arguments (overridable via <code>docker run</code>).</li>
+</ul>
+<hr>
+<h2>Q4 — What are Docker image layers and why do they matter for build performance? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Every <code>RUN</code>, <code>COPY</code>, and <code>ADD</code> instruction creates a new layer. Layers are cached — if a layer&#39;s content doesn&#39;t change, Docker reuses the cached layer.</p>
+<p><strong>Build cache optimization</strong>:</p>
+<pre><code class="language-dockerfile"># SLOW — copy everything first; any source change invalidates all subsequent layers
+COPY . .
+RUN ./mvnw package -DskipTests
+
+# FAST — dependencies change rarely; copy pom.xml first and cache the mvn install layer
+COPY pom.xml .
+COPY src/main/resources ./src/main/resources
+RUN ./mvnw dependency:go-offline
+
+# Source changes only invalidate from here
+COPY src/main/java ./src/main/java
+RUN ./mvnw package -DskipTests
+</code></pre>
+<p><strong>Layer ordering rule</strong>: Put infrequently changing instructions first, frequently changing instructions last.</p>
+<p><strong>Layer inspection</strong>:</p>
+<pre><code class="language-bash">docker history order-service:1.0.0
+docker inspect order-service:1.0.0 | jq &#39;.[0].RootFS.Layers&#39;
+</code></pre>
+<p><strong>This system</strong>: The pre-built JAR is copied in a single COPY instruction (Maven builds externally). In a CI pipeline, use multi-stage builds for clean separation.</p>
+<hr>
+<h2>Q5 — What is a multi-stage build and why is it used? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Multi-stage builds use multiple <code>FROM</code> instructions to keep the final image small by discarding build tools and intermediate files.</p>
+<p><strong>Java multi-stage build</strong>:</p>
+<pre><code class="language-dockerfile"># ---- Build stage ----
+FROM maven:3.9.6-eclipse-temurin-21 AS builder
+WORKDIR /build
+
+# Cache dependencies first
+COPY pom.xml .
+RUN mvn dependency:go-offline -q
+
+# Build application
+COPY src ./src
+RUN mvn package -DskipTests -q
+
+# ---- Extract layers (Spring Boot layered JAR) ----
+FROM eclipse-temurin:21-jre AS extractor
+WORKDIR /app
+COPY --from=builder /build/target/order-service-*.jar app.jar
+RUN java -Djarmode=layertools -jar app.jar extract
+
+# ---- Final runtime image ----
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+
+# Copy Spring Boot layers (most stable first = better caching)
+COPY --from=extractor /app/dependencies/ ./
+COPY --from=extractor /app/spring-boot-loader/ ./
+COPY --from=extractor /app/snapshot-dependencies/ ./
+COPY --from=extractor /app/application/ ./
+
+EXPOSE 8083
+ENTRYPOINT [&quot;java&quot;, &quot;org.springframework.boot.loader.launch.JarLauncher&quot;]
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Build stage uses <code>maven:3.9.6</code> (~700 MB) — not in final image.</li>
+<li>Final image uses <code>eclipse-temurin:21-jre</code> (~200 MB) — no Maven, no source code.</li>
+<li>Spring Boot layered JAR: application code changes only invalidate the <code>application</code> layer, not <code>dependencies</code>.</li>
+</ul>
+<hr>
+<h2>Q6 — What is Docker Compose and what problem does it solve? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Docker Compose is a tool for defining and running multi-container applications. Instead of running <code>docker run</code> commands manually for each container, you define all services in a <code>docker-compose.yml</code> and start everything with one command.</p>
+<p><strong>This system&#39;s <code>docker-compose.yml</code></strong> (14 containers):</p>
+<pre><code class="language-bash">docker compose up -d --build    # start all 14 containers in detached mode
+docker compose down             # stop and remove containers
+docker compose logs -f order-service  # follow logs
+docker compose ps               # show container status
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Single command to start the entire system.</li>
+<li>Services, networks, and volumes defined declaratively.</li>
+<li>Automatic service dependency management (<code>depends_on</code>).</li>
+<li>Shared environment configuration.</li>
+</ul>
+<hr>
+<h2>Q7 — What are the key sections of a <code>docker-compose.yml</code> file? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<pre><code class="language-yaml">version: &#39;3.9&#39;
+
+services:         # Container definitions
+  order-service:
+    image: order-service:latest          # or build: ./order-service
+    ports:
+      - &quot;8083:8083&quot;                      # host:container
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://order-db:5434/orderdb
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    depends_on:
+      order-db:
+        condition: service_healthy       # wait for health check
+      kafka:
+        condition: service_healthy
+    networks:
+      - ecommerce-network
+    volumes:
+      - ./logs:/app/logs                 # mount host directory
+
+  order-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: orderdb
+      POSTGRES_PASSWORD: ${DB_PASSWORD}  # from .env file
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres&quot;]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  ecommerce-network:
+    driver: bridge
+
+volumes:
+  order-db-data:                         # named volume (persists across restarts)
+    driver: local
+</code></pre>
+<hr>
+<h2>Q8 — What is the difference between <code>depends_on</code> and health checks? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<strong><code>depends_on</code> without health check</strong>: Starts the dependent container when the dependency container starts — NOT when it&#39;s ready to accept connections. PostgreSQL container starts in ~1 second but is ready for queries after ~5-10 seconds.</p>
+<p><strong>Problem</strong>: order-service starts right after postgres container starts, but Postgres isn&#39;t ready → Flyway migration fails.</p>
+<p><strong>Solution: <code>depends_on</code> + <code>condition: service_healthy</code></strong>:</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    depends_on:
+      order-db:
+        condition: service_healthy       # wait until health check passes
+      kafka:
+        condition: service_healthy
+
+  order-db:
+    image: postgres:16
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U postgres -d orderdb&quot;]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s    # grace period before health check starts
+</code></pre>
+<p><strong>Health check conditions</strong>:</p>
+<ul>
+<li><code>service_started</code>: Just container started (default for <code>depends_on</code>).</li>
+<li><code>service_healthy</code>: Health check passes.</li>
+<li><code>service_completed_successfully</code>: Container exited with code 0 (for init containers).</li>
+</ul>
+<hr>
+<h2>Q9 — What are Docker volumes and what are the different types? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Volumes persist data beyond the container lifecycle. When a container is deleted, its writable layer (container data) is lost — volumes survive.</p>
+<p><strong>Three types</strong>:</p>
+<p><strong>1. Named volumes</strong> (managed by Docker, best for databases):</p>
+<pre><code class="language-yaml">volumes:
+  order-db-data:
+
+services:
+  order-db:
+    volumes:
+      - order-db-data:/var/lib/postgresql/data  # named volume
+</code></pre>
+<p><strong>2. Bind mounts</strong> (host path mapped into container):</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    volumes:
+      - ./config:/app/config              # mount host directory (read-only)
+      - ./logs:/app/logs                  # write logs to host
+</code></pre>
+<p><strong>3. tmpfs mounts</strong> (in-memory, Linux only):</p>
+<pre><code class="language-yaml">services:
+  redis:
+    tmpfs:
+      - /data   # Redis data in memory — lost on container restart
+</code></pre>
+<p><strong>When to use</strong>:</p>
+<ul>
+<li><strong>Named volumes</strong>: Database data, Kafka logs, persistent state.</li>
+<li><strong>Bind mounts</strong>: Config files, log access from host, development hot-reload.</li>
+<li><strong>tmpfs</strong>: Sensitive data that shouldn&#39;t touch disk (temp secrets).</li>
+</ul>
+<hr>
+<h2>Q10 — How does Docker networking work and what are the network modes? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Containers communicate via Docker networks. Within the same network, containers reach each other by service name (DNS-resolved by Docker).</p>
+<p><strong>Network modes</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Description</th>
+<th>Use case</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bridge</code> (default)</td>
+<td>Private virtual network; NAT to host</td>
+<td>Multi-container apps (this system)</td>
+</tr>
+<tr>
+<td><code>host</code></td>
+<td>Container uses host&#39;s network namespace</td>
+<td>Maximum performance, no port mapping</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>No networking</td>
+<td>Isolated containers</td>
+</tr>
+<tr>
+<td><code>overlay</code></td>
+<td>Multi-host networking (Docker Swarm)</td>
+<td>Distributed cluster</td>
+</tr>
+</tbody></table>
+<p><strong>Custom bridge network</strong> (best practice):</p>
+<pre><code class="language-yaml">networks:
+  ecommerce-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+</code></pre>
+<p><strong>Service DNS</strong>: Within <code>ecommerce-network</code>:</p>
+<ul>
+<li><code>order-service</code> reaches <code>kafka:9092</code> (service name = DNS hostname).</li>
+<li><code>order-service</code> reaches <code>order-db:5432</code> (not <code>localhost</code>!).</li>
+<li><code>order-service</code> reaches <code>redis:6379</code>.</li>
+</ul>
+<p><strong>Port mapping</strong> (<code>8083:8083</code>): Makes the container&#39;s port 8083 accessible on the host as 8083. Without port mapping, the service is reachable only from within the Docker network.</p>
+<hr>
+<h2>Q11 — How do you configure environment variables securely in Docker Compose? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<strong>Option 1: <code>.env</code> file</strong> (recommended for development):</p>
+<pre><code class="language-bash"># .env file (in docker-compose directory, git-ignored!)
+DB_PASSWORD=supersecret
+REDIS_PASSWORD=redispass
+JWT_SECRET=verylongsecretkey
+</code></pre>
+<pre><code class="language-yaml">services:
+  order-db:
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}  # interpolated from .env
+</code></pre>
+<p><strong>Option 2: <code>env_file</code> directive</strong> (per-service config):</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    env_file:
+      - ./order-service/.env
+</code></pre>
+<p><strong>Option 3: Docker secrets</strong> (for production/Swarm):</p>
+<pre><code class="language-yaml">services:
+  order-db:
+    secrets:
+      - db_password
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+
+secrets:
+  db_password:
+    external: true   # created with: docker secret create db_password &lt;file&gt;
+</code></pre>
+<p><strong>Security rules</strong>:</p>
+<ul>
+<li>Never hardcode secrets in <code>docker-compose.yml</code> (committed to git).</li>
+<li>Always add <code>.env</code> to <code>.gitignore</code>.</li>
+<li>Provide <code>.env.example</code> with placeholder values for documentation.</li>
+</ul>
+<hr>
+<h2>Q12 — How do you build and push a Docker image to a registry? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<pre><code class="language-bash"># Build image with tag
+docker build -t myregistry.io/kafka-redis/order-service:1.0.0 \
+             -t myregistry.io/kafka-redis/order-service:latest \
+             ./order-service
+
+# Login to registry
+docker login myregistry.io -u username -p password
+# (better: use docker credential helpers, not CLI passwords)
+
+# Push image
+docker push myregistry.io/kafka-redis/order-service:1.0.0
+docker push myregistry.io/kafka-redis/order-service:latest
+
+# Pull image on another machine
+docker pull myregistry.io/kafka-redis/order-service:1.0.0
+</code></pre>
+<p><strong>Tagging strategy</strong>:</p>
+<ul>
+<li><code>latest</code>: Points to the most recent build. Avoid in production (mutable tag).</li>
+<li><code>1.0.0</code>: Semantic version. Immutable — best for production.</li>
+<li><code>git-sha</code> (e.g., <code>abc1234</code>): Tied to specific commit. Best for CI/CD traceability.</li>
+</ul>
+<p><strong>GitHub Container Registry</strong>:</p>
+<pre><code class="language-bash">docker tag order-service:latest ghcr.io/username/order-service:latest
+docker push ghcr.io/username/order-service:latest
+</code></pre>
+<hr>
+<h2>Q13 — What is the difference between <code>ENTRYPOINT</code> and <code>CMD</code> in a Dockerfile? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>ENTRYPOINT</code></th>
+<th><code>CMD</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Purpose</td>
+<td>Main executable</td>
+<td>Default arguments</td>
+</tr>
+<tr>
+<td>Override</td>
+<td><code>docker run --entrypoint</code></td>
+<td><code>docker run &lt;image&gt; &lt;cmd&gt;</code></td>
+</tr>
+<tr>
+<td>Combination</td>
+<td>ENTRYPOINT + CMD = executable + args</td>
+<td>If ENTRYPOINT set, CMD becomes args to ENTRYPOINT</td>
+</tr>
+</tbody></table>
+<pre><code class="language-dockerfile"># Pattern 1: ENTRYPOINT only
+ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+# docker run myimage --server.port=9090  → java -jar app.jar --server.port=9090
+
+# Pattern 2: ENTRYPOINT + CMD (CMD provides defaults)
+ENTRYPOINT [&quot;java&quot;]
+CMD [&quot;-jar&quot;, &quot;app.jar&quot;]
+# docker run myimage -jar other.jar  → java -jar other.jar (CMD overridden)
+
+# Pattern 3: Shell form (can use $JAVA_OPTS)
+ENTRYPOINT [&quot;sh&quot;, &quot;-c&quot;, &quot;java $JAVA_OPTS -jar app.jar&quot;]
+</code></pre>
+<p><strong>Best practice for Spring Boot</strong>:</p>
+<pre><code class="language-dockerfile">ENTRYPOINT [&quot;java&quot;, &quot;-XX:+UseContainerSupport&quot;, &quot;-XX:MaxRAMPercentage=75.0&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+</code></pre>
+<p><code>-XX:+UseContainerSupport</code> (default in JDK 11+): JVM respects Docker memory limits instead of using the host&#39;s total RAM.</p>
+<hr>
+<h2>Q14 — How does container networking work between services in Docker Compose? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+When services are defined in the same Docker Compose file and connected to the same network, they can reach each other using the service name as the hostname.</p>
+<p><strong>Example</strong> (this system):</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    # Can reach kafka at kafka:9092
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5434/orderdb
+      SPRING_REDIS_HOST: redis
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    ports:
+      - &quot;9092:9092&quot;    # accessible from host at localhost:9092
+                       # accessible from containers at kafka:9092
+
+  order-db:
+    image: postgres:16
+    ports:
+      - &quot;5434:5432&quot;    # host port 5434 maps to container port 5432
+</code></pre>
+<p><strong>Port mapping for host access</strong>:</p>
+<ul>
+<li>Host (e.g., DBeaver, Kafka tool) connects to <code>localhost:5434</code>.</li>
+<li>Container (order-service) connects to <code>order-db:5432</code> (container port, not host port).</li>
+</ul>
+<p><strong>Common mistake</strong>: Configuring Spring Boot with <code>localhost:5432</code> — this looks up localhost inside the container, not the host machine.</p>
+<hr>
+<h2>Q15 — What is <code>docker compose up --build</code> vs <code>docker compose up</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>docker compose up</code></td>
+<td>Uses existing images; builds if image doesn&#39;t exist</td>
+</tr>
+<tr>
+<td><code>docker compose up --build</code></td>
+<td>Force-rebuilds images before starting (picks up code changes)</td>
+</tr>
+<tr>
+<td><code>docker compose build</code></td>
+<td>Build images without starting containers</td>
+</tr>
+<tr>
+<td><code>docker compose up -d</code></td>
+<td>Start in detached mode (background)</td>
+</tr>
+<tr>
+<td><code>docker compose down</code></td>
+<td>Stop and remove containers (volumes preserved)</td>
+</tr>
+<tr>
+<td><code>docker compose down -v</code></td>
+<td>Stop, remove containers AND volumes (delete DB data)</td>
+</tr>
+<tr>
+<td><code>docker compose restart order-service</code></td>
+<td>Restart a single service</td>
+</tr>
+<tr>
+<td><code>docker compose pull</code></td>
+<td>Pull latest images from registry</td>
+</tr>
+</tbody></table>
+<p><strong>Workflow when you change code</strong>:</p>
+<pre><code class="language-bash"># Rebuild and restart only the changed service
+docker compose up -d --build order-service
+
+# Or rebuild all
+docker compose up -d --build
+</code></pre>
+<p><strong>This system&#39;s build script</strong> (<code>build.sh</code>/<code>build.ps1</code>):</p>
+<ol>
+<li>Runs <code>./mvnw package -DskipTests</code> for all services.</li>
+<li>Runs <code>docker compose up -d --build</code> to rebuild images and restart.</li>
+</ol>
+<hr>
+<h2>Q16 — How do you debug a running container? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<pre><code class="language-bash"># View live logs
+docker compose logs -f order-service
+
+# View last 100 lines
+docker compose logs --tail=100 order-service
+
+# Execute a shell inside a running container
+docker compose exec order-service bash
+# or (if bash not available)
+docker compose exec order-service sh
+
+# Inside the container — check process, connections
+ps aux
+netstat -tulpn
+curl http://localhost:8083/actuator/health
+
+# Inspect container config and network
+docker inspect order-service
+
+# Check environment variables
+docker compose exec order-service env | grep SPRING
+
+# Copy file from container to host
+docker cp order-service:/app/logs/application.log ./
+</code></pre>
+<p><strong>Remote JVM debugging</strong> (add to ENTRYPOINT):</p>
+<pre><code class="language-dockerfile">ENTRYPOINT [&quot;java&quot;, &quot;-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+</code></pre>
+<pre><code class="language-yaml">ports:
+  - &quot;5005:5005&quot;   # expose debug port
+</code></pre>
+<p>Connect IDE remote debugger to <code>localhost:5005</code>.</p>
+<hr>
+<h2>Q17 — What is Docker&#39;s resource limiting and why is it important? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Without resource limits, one container can monopolize CPU or memory, starving other containers (or crashing the host).</p>
+<p><strong>Docker Compose resource limits</strong>:</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    deploy:
+      resources:
+        limits:
+          cpus: &#39;1.0&#39;         # max 1 CPU core
+          memory: 512m        # max 512 MB RAM
+        reservations:
+          cpus: &#39;0.25&#39;        # guaranteed 0.25 CPU
+          memory: 256m        # guaranteed 256 MB
+</code></pre>
+<p><strong>JVM and container memory</strong>:
+Without <code>-XX:+UseContainerSupport</code> (default ON in JDK 11+), JVM reads the host&#39;s total RAM (e.g., 32 GB) and sizes heap accordingly, ignoring the Docker memory limit → OOMKilled.</p>
+<p>With container support:</p>
+<pre><code class="language-dockerfile"># JVM uses 75% of container memory limit
+ENTRYPOINT [&quot;java&quot;, &quot;-XX:MaxRAMPercentage=75.0&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+# 512m container → 384m heap max
+</code></pre>
+<p><strong>CPU throttling</strong>: <code>cpus: &#39;0.5&#39;</code> limits the container to 50% of one core using Linux CFS (completely fair scheduler) quota.</p>
+<hr>
+<h2>Q18 — What is a Docker health check and how does it work? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A health check periodically runs a command inside the container to determine if the application is healthy and ready for traffic.</p>
+<p><strong>In Dockerfile</strong>:</p>
+<pre><code class="language-dockerfile">HEALTHCHECK --interval=30s \
+            --timeout=5s \
+            --start-period=60s \
+            --retries=3 \
+  CMD curl -sf http://localhost:8083/actuator/health | grep -q &#39;&quot;status&quot;:&quot;UP&quot;&#39; || exit 1
+</code></pre>
+<p><strong>In docker-compose.yml</strong>:</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;curl&quot;, &quot;-sf&quot;, &quot;http://localhost:8083/actuator/health&quot;]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s   # grace period — don&#39;t check for 60s after start
+      retries: 3          # mark unhealthy after 3 consecutive failures
+</code></pre>
+<p><strong>Health states</strong>:</p>
+<ul>
+<li><code>starting</code>: Within <code>start_period</code> — not yet checked.</li>
+<li><code>healthy</code>: Last N checks passed.</li>
+<li><code>unhealthy</code>: Last <code>retries</code> checks failed.</li>
+</ul>
+<p><strong>Integration with <code>depends_on</code></strong>:</p>
+<pre><code class="language-yaml">order-service:
+  depends_on:
+    order-db:
+      condition: service_healthy
+</code></pre>
+<p>order-service waits until <code>order-db</code> is healthy before starting.</p>
+<hr>
+<h2>Q19 — How does Testcontainers use Docker and what are its advantages over embedded alternatives? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Testcontainers starts real Docker containers during tests and provides connection details (host, port) for the application to connect.</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class OrderServiceIntegrationTest {
+
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;)
+        .withDatabaseName(&quot;testdb&quot;)
+        .withUsername(&quot;test&quot;)
+        .withPassword(&quot;test&quot;);
+
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(
+        DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;));
+
+    @DynamicPropertySource
+    static void overrideProperties(DynamicPropertyRegistry registry) {
+        registry.add(&quot;spring.datasource.url&quot;, postgres::getJdbcUrl);
+        registry.add(&quot;spring.kafka.bootstrap-servers&quot;, kafka::getBootstrapServers);
+    }
+</code></pre>
+<p><strong>Advantages over embedded alternatives</strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Embedded H2</th>
+<th>Testcontainers PostgreSQL</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DB dialect</td>
+<td>H2 (different SQL)</td>
+<td>Real PostgreSQL</td>
+</tr>
+<tr>
+<td>Flyway migrations</td>
+<td>Some incompatibilities</td>
+<td>100% compatible</td>
+</tr>
+<tr>
+<td>JSON/JSONB</td>
+<td>Not supported</td>
+<td>Full support</td>
+</tr>
+<tr>
+<td>Triggers, procedures</td>
+<td>Limited</td>
+<td>Full support</td>
+</tr>
+<tr>
+<td>Test confidence</td>
+<td>Lower</td>
+<td>Higher</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Integration tests use Testcontainers with real PostgreSQL, real Kafka, and real Redis — same versions as production.</p>
+<hr>
+<h2>Q20 — What is Docker image scanning and why is it important? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Image scanning analyzes Docker images for known CVE (Common Vulnerability Exposures) vulnerabilities in base OS packages and application dependencies.</p>
+<p><strong>Common tools</strong>:</p>
+<pre><code class="language-bash"># Trivy (free, fast)
+trivy image order-service:1.0.0
+
+# Docker Scout (built into Docker Desktop)
+docker scout cves order-service:1.0.0
+
+# Snyk
+snyk container test order-service:1.0.0
+</code></pre>
+<p><strong>Sample output</strong>:</p>
+<pre><code>CRITICAL  CVE-2024-XXXX  openssl/libssl3  3.1.4  3.1.5  Fix available
+HIGH      CVE-2024-YYYY  libc-bin         2.36   2.37   Fix available
+</code></pre>
+<p><strong>CI/CD integration</strong>:</p>
+<pre><code class="language-yaml"># GitHub Actions
+- name: Scan image
+  uses: aquasecurity/trivy-action@master
+  with:
+    image-ref: &#39;order-service:latest&#39;
+    severity: &#39;CRITICAL,HIGH&#39;
+    exit-code: &#39;1&#39;   # fail CI on CRITICAL/HIGH
+</code></pre>
+<p><strong>Minimize attack surface</strong>:</p>
+<ul>
+<li>Use minimal base images (<code>eclipse-temurin:21-jre</code> vs <code>:21-jdk</code>).</li>
+<li>Use distroless images: <code>gcr.io/distroless/java21-debian12</code> — no shell, no package manager.</li>
+<li>Regularly rebuild images to pick up base OS patches.</li>
+</ul>
+<hr>
+<h2>Q21 — What is the difference between <code>docker compose</code> v1 and v2? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Docker Compose v1</th>
+<th>Docker Compose v2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Command</td>
+<td><code>docker-compose</code> (hyphen)</td>
+<td><code>docker compose</code> (space)</td>
+</tr>
+<tr>
+<td>Binary</td>
+<td>Separate Python binary</td>
+<td>Plugin built into Docker CLI</td>
+</tr>
+<tr>
+<td>Installation</td>
+<td><code>pip install docker-compose</code></td>
+<td>Bundled with Docker Desktop</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>Slower (Python)</td>
+<td>Faster (Go)</td>
+</tr>
+<tr>
+<td><code>depends_on condition</code></td>
+<td>Not supported</td>
+<td><code>service_healthy</code> supported</td>
+</tr>
+<tr>
+<td><code>profiles</code></td>
+<td>Limited</td>
+<td>Full support</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Uses <code>docker compose</code> (v2) with <code>depends_on: condition: service_healthy</code>.</p>
+<p><strong>Profiles</strong> (useful for development vs production):</p>
+<pre><code class="language-yaml">services:
+  zipkin:
+    profiles: [&quot;observability&quot;]   # only started with --profile observability
+
+  order-service:
+    # no profile — always started
+</code></pre>
+<pre><code class="language-bash">docker compose --profile observability up -d   # starts all + Zipkin
+docker compose up -d                           # starts core services only
+</code></pre>
+<hr>
+<h2>Q22 — How do you handle log aggregation for containerized services? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Containers write logs to stdout/stderr. Docker captures these and makes them available via <code>docker logs</code>. For production, aggregate logs centrally.</p>
+<p><strong>Docker logging drivers</strong>:</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    logging:
+      driver: &quot;json-file&quot;        # default — writes to host filesystem
+      options:
+        max-size: &quot;100m&quot;         # rotate at 100MB
+        max-file: &quot;5&quot;            # keep 5 files
+
+    # Or send directly to log aggregator:
+    logging:
+      driver: &quot;fluentd&quot;
+      options:
+        fluentd-address: &quot;localhost:24224&quot;
+        tag: &quot;order-service.{{.ID}}&quot;
+</code></pre>
+<p><strong>ELK Stack integration</strong> (Elasticsearch, Logstash, Kibana):</p>
+<ol>
+<li>Services log JSON to stdout.</li>
+<li>Filebeat (sidecar or host agent) ships logs to Logstash.</li>
+<li>Logstash parses and indexes to Elasticsearch.</li>
+<li>Kibana provides search and visualization.</li>
+</ol>
+<p><strong>Structured logging</strong> (JSON format) in Spring Boot:</p>
+<pre><code class="language-yaml">logging:
+  structured:
+    format.console: ecs   # ECS JSON format (Spring Boot 3.4+)
+</code></pre>
+<p>Every log line becomes a JSON object with <code>traceId</code>, <code>spanId</code>, <code>service.name</code>, making log correlation trivial.</p>
+<hr>
+<h2>Q23 — What is Docker&#39;s <code>--network host</code> mode and when is it used? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+In <code>host</code> network mode, the container shares the host&#39;s network namespace — no network isolation, no port mapping needed.</p>
+<pre><code class="language-bash"># Container uses host network directly
+docker run --network host order-service:latest
+# Listens on host&#39;s port 8083 directly (no docker NAT)
+</code></pre>
+<p><strong>When to use</strong>:</p>
+<ul>
+<li>Performance-critical applications where Docker NAT overhead is unacceptable.</li>
+<li>Network monitoring tools that need to see all host interfaces.</li>
+<li>When the application needs to bind to a specific host interface.</li>
+</ul>
+<p><strong>Security risk</strong>: The container can access all host network interfaces and services on <code>localhost</code>. No network isolation from the host.</p>
+<p><strong>Linux only</strong>: <code>--network host</code> is not supported on Docker Desktop for Mac/Windows (which runs Docker in a Linux VM).</p>
+<p><strong>This system</strong>: Uses custom bridge networks (<code>ecommerce-network</code>) — best for microservices where services need to find each other by name.</p>
+<hr>
+<h2>Q24 — How do you perform zero-downtime deployments with Docker Compose? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Docker Compose is primarily designed for development. Zero-downtime deployment requires careful orchestration:</p>
+<p><strong>Rolling restart</strong> (single service update):</p>
+<pre><code class="language-bash"># Build new image
+docker compose build order-service
+
+# Scale to 2 instances
+docker compose up -d --scale order-service=2
+
+# Wait for new instance to be healthy
+# Remove old instance (requires sticky routing or stateless service)
+docker compose up -d --scale order-service=1
+</code></pre>
+<p><strong>Blue-green</strong> (external load balancer required):</p>
+<pre><code class="language-yaml">services:
+  order-service-blue:
+    image: order-service:1.0.0
+    labels:
+      traefik.enable: &quot;true&quot;
+      traefik.http.routers.order-blue.rule: &quot;Host(`order.example.com`)&quot;
+
+  order-service-green:
+    image: order-service:1.1.0
+    labels:
+      traefik.enable: &quot;false&quot;   # disabled initially
+</code></pre>
+<p><strong>Production recommendation</strong>: Use Kubernetes (<code>kubectl rollout</code>) for true zero-downtime deployments. Docker Compose is not designed for production orchestration at scale.</p>
+<hr>
+<h2>Q25 — What is <code>docker system prune</code> and when should you use it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>docker system prune</code> removes unused Docker resources (stopped containers, unused images, unused networks, unused volumes).</p>
+<pre><code class="language-bash"># Remove stopped containers, unused networks, dangling images
+docker system prune
+
+# Also remove unused volumes (WARNING: deletes data!)
+docker system prune --volumes
+
+# Remove all unused images (not just dangling)
+docker system prune -a
+
+# Check disk usage before pruning
+docker system df
+</code></pre>
+<p><strong>Types of cleanup</strong>:</p>
+<pre><code class="language-bash">docker container prune    # remove stopped containers
+docker image prune        # remove dangling (untagged) images
+docker image prune -a     # remove all unused images
+docker volume prune       # remove unused volumes
+docker network prune      # remove unused networks
+</code></pre>
+<p><strong>CI/CD best practice</strong>: Run <code>docker system prune -f</code> in CI after each build to prevent disk exhaustion from accumulated build artifacts. Use with caution in production (volumes contain data).</p>
+<hr>
+<h2>Q26 — How does Kafka run in Docker in KRaft mode without ZooKeeper? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Traditional Kafka requires ZooKeeper for cluster metadata management. KRaft (Kafka Raft) embeds cluster coordination directly into Kafka brokers, eliminating the ZooKeeper dependency.</p>
+<p><strong>This system&#39;s Kafka config</strong>:</p>
+<pre><code class="language-yaml">kafka:
+  image: confluentinc/cp-kafka:7.6.1
+  environment:
+    KAFKA_NODE_ID: 1
+    KAFKA_PROCESS_ROLES: broker,controller    # single node = both roles
+    KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+    KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+    KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+    KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+    CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk  # must be stable UUID
+  volumes:
+    - kafka-data:/var/lib/kafka/data      # persist topic data
+</code></pre>
+<p><strong>Key listeners</strong>:</p>
+<ul>
+<li><code>PLAINTEXT://kafka:9092</code>: For producers/consumers (internal Docker network).</li>
+<li><code>CONTROLLER://kafka:9093</code>: KRaft controller communication (internal).</li>
+<li>For external access (from host): Add <code>PLAINTEXT_HOST://0.0.0.0:29092</code> advertised as <code>localhost:29092</code>.</li>
+</ul>
+<p><strong>Benefits</strong>: No ZooKeeper container needed — reduces 14 containers to 13 (this system still uses 14 because of Schema Registry, Redis, Zipkin).</p>
+<hr>
+<h2>Q27 — What are Docker Compose <code>profiles</code> and how do you use them? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Profiles allow you to selectively start subsets of services. Services without a profile are always started; services with a profile only start when that profile is activated.</p>
+<pre><code class="language-yaml">services:
+  # Core services — always started
+  order-service:
+    image: order-service:latest
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+
+  # Optional observability stack
+  zipkin:
+    image: openzipkin/zipkin:3
+    profiles: [&quot;observability&quot;]
+
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: [&quot;observability&quot;]
+
+  grafana:
+    image: grafana/grafana:latest
+    profiles: [&quot;observability&quot;]
+
+  # Development tools
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    profiles: [&quot;tools&quot;]
+</code></pre>
+<p><strong>Usage</strong>:</p>
+<pre><code class="language-bash"># Core services only
+docker compose up -d
+
+# Core + observability
+docker compose --profile observability up -d
+
+# Core + observability + tools
+docker compose --profile observability --profile tools up -d
+</code></pre>
+<p><strong>Env variable alternative</strong>:</p>
+<pre><code class="language-bash">COMPOSE_PROFILES=observability,tools docker compose up -d
+</code></pre>
+<hr>
+<h2>Q28 — How do you implement a container init sequence for dependent services? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>depends_on: condition: service_healthy</code> handles most cases. For complex init sequences, use <strong>init containers</strong> or <strong>wait scripts</strong>.</p>
+<p><strong>Custom wait script</strong>:</p>
+<pre><code class="language-dockerfile"># wait-for-it.sh in image
+COPY wait-for-it.sh /wait-for-it.sh
+RUN chmod +x /wait-for-it.sh
+ENTRYPOINT [&quot;/wait-for-it.sh&quot;, &quot;kafka:9092&quot;, &quot;--&quot;, &quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+</code></pre>
+<p><strong>Kubernetes init container pattern</strong> (Docker Compose equivalent):</p>
+<pre><code class="language-yaml">services:
+  schema-migrator:          # run migrations first, exit 0
+    image: flyway:10
+    command: migrate
+    depends_on:
+      order-db:
+        condition: service_healthy
+
+  order-service:
+    depends_on:
+      schema-migrator:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+</code></pre>
+<p><strong>Best practice</strong>: Let Spring Boot&#39;s Flyway run migrations on startup (current approach). The service itself handles the init sequence. Only use separate migrators for shared schemas or complex multi-service migration coordination.</p>
+<hr>
+<h2>Q29 — How do you optimize Docker image size? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Large images increase pull times, storage costs, and attack surface.</p>
+<p><strong>Strategies</strong>:</p>
+<p><strong>1. Use minimal base images</strong>:</p>
+<pre><code class="language-dockerfile"># 700 MB
+FROM openjdk:21
+# 200 MB
+FROM eclipse-temurin:21-jre
+# 50 MB (no shell, no package manager)
+FROM gcr.io/distroless/java21-debian12
+</code></pre>
+<p><strong>2. Multi-stage builds</strong>: Separate build tools from runtime (see Q5).</p>
+<p><strong>3. Minimize layers</strong>: Combine related <code>RUN</code> commands:</p>
+<pre><code class="language-dockerfile"># 3 layers
+RUN apt-get update
+RUN apt-get install -y curl
+RUN rm -rf /var/lib/apt/lists/*
+
+# 1 layer
+RUN apt-get update &amp;&amp; apt-get install -y curl &amp;&amp; rm -rf /var/lib/apt/lists/*
+</code></pre>
+<p><strong>4. <code>.dockerignore</code></strong>: Exclude unnecessary files from build context:</p>
+<pre><code>target/
+.git/
+*.md
+src/test/
+</code></pre>
+<p><strong>5. Spring Boot layered JAR</strong> (see Q5): Separate dependencies from application code for better caching.</p>
+<p><strong>Size analysis</strong>:</p>
+<pre><code class="language-bash">docker history order-service:latest --no-trunc  # see layer sizes
+dive order-service:latest                        # interactive layer explorer
+</code></pre>
+<hr>
+<h2>Q30 — What are the security best practices for Docker in production? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<p><strong>1. Run as non-root user</strong>:</p>
+<pre><code class="language-dockerfile">RUN groupadd -r appuser &amp;&amp; useradd -r -g appuser appuser
+USER appuser   # never run as root
+</code></pre>
+<p><strong>2. Use read-only filesystem</strong> (where possible):</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    read_only: true
+    tmpfs:
+      - /tmp   # only /tmp is writable
+</code></pre>
+<p><strong>3. Drop Linux capabilities</strong>:</p>
+<pre><code class="language-yaml">security_opt:
+  - no-new-privileges:true
+cap_drop:
+  - ALL
+cap_add:
+  - NET_BIND_SERVICE  # only if binding to port &lt; 1024
+</code></pre>
+<p><strong>4. Scan images for CVEs</strong> (see Q20): Integrate <code>trivy</code> in CI pipeline.</p>
+<p><strong>5. Use specific image tags</strong> (not <code>latest</code>): <code>postgres:16.3</code> instead of <code>postgres:latest</code>.</p>
+<p><strong>6. Limit network exposure</strong>: Only publish necessary ports. Internal services should not have <code>ports:</code> mappings.</p>
+<p><strong>7. Secret management</strong>: Never pass secrets via environment variables for production. Use Docker secrets, Vault, or cloud secret managers.</p>
+<p><strong>8. Resource limits</strong>: Prevent resource exhaustion attacks (see Q17).</p>
+<p><strong>9. Container registry security</strong>: Use private registries, enable vulnerability scanning, sign images (Docker Content Trust).</p>
+<p><strong>10. Rootless Docker</strong>: Run Docker daemon as non-root (Podman alternative).</p>
+
+</main>
+</body>
+</html>

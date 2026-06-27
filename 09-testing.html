@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Testing Stack — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Testing Stack — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses JUnit 5, Testcontainers 1.19.7, RestAssured 5.4.0, Awaitility, WireMock (<code>wiremock-spring-boot:3.10.6</code>), jjwt 0.12.5, JaCoCo (≥80% instruction coverage), Spring Cloud Contract (consumer-driven contracts in <code>common</code> module), and Spring Test slices. Integration tests use real Docker containers for PostgreSQL, Kafka, and Redis.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is the test pyramid and how does it apply to microservices? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The test pyramid describes the ideal ratio of test types: many unit tests at the base, fewer integration tests in the middle, fewest E2E tests at the top.</p>
+<pre><code>        ▲
+       /E\        E2E (Selenium, RestAssured full stack) — slow, brittle, few
+      /---\
+     / Int \      Integration (Testcontainers, @SpringBootTest) — moderate count
+    /-------\
+   /  Unit   \    Unit tests (JUnit 5, Mockito) — fast, many, no I/O
+  /___________\
+</code></pre>
+<p><strong>This system&#39;s testing strategy</strong>:</p>
+<ul>
+<li><strong>Unit tests</strong>: Business logic, domain validation, utility classes — no Spring context, no I/O.</li>
+<li><strong>Integration tests per service</strong>: <code>@SpringBootTest</code> + Testcontainers (PostgreSQL + Kafka + Redis) — test full service behavior with real infrastructure.</li>
+<li><strong>Contract tests</strong> (Spring Cloud Contract): Verify API contracts between consumer (api-gateway) and producer (user-service, order-service).</li>
+<li><strong>E2E tests</strong> (<code>e2e-tests/</code> module): RestAssured against all running services (<code>DockerComposeContainer</code>).</li>
+</ul>
+<p><strong>Anti-pattern</strong>: Testing everything through E2E tests — slow CI feedback loop, unreliable (flaky due to network), hard to debug.</p>
+<hr>
+<h2>Q2 — What are the key JUnit 5 annotations? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+JUnit 5 (JUnit Jupiter) is a complete rewrite of JUnit 4 with a new extension model.</p>
+<pre><code class="language-java">@Test                   // marks a test method
+@BeforeEach             // runs before each test method
+@AfterEach              // runs after each test method
+@BeforeAll              // runs once before all tests (must be static, or @TestInstance(PER_CLASS))
+@AfterAll               // runs once after all tests (same requirement)
+
+@DisplayName(&quot;...&quot;)     // human-readable test name
+@Disabled(&quot;reason&quot;)     // skip test
+
+@ParameterizedTest      // run test with multiple inputs
+@ValueSource(strings = {&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;})
+void testHttpMethods(String method) { ... }
+
+@CsvSource({&quot;PENDING,false&quot;, &quot;CONFIRMED,true&quot;})
+void testOrderStatus(String status, boolean expectedActive) { ... }
+
+@MethodSource(&quot;provideOrders&quot;)  // use a factory method as source
+
+@Nested                 // nested test class for grouping related tests
+@Tag(&quot;integration&quot;)     // categorize tests — run with -Dgroups=integration
+
+@ExtendWith(MockitoExtension.class)  // JUnit 5 extension (replaces JUnit 4 @RunWith)
+@ExtendWith(SpringExtension.class)
+</code></pre>
+<p><strong>Lifecycle control</strong>:</p>
+<pre><code class="language-java">@TestInstance(TestInstance.Lifecycle.PER_CLASS)  // one instance for all tests
+// Allows @BeforeAll and @AfterAll to be non-static (useful with @Testcontainers)
+</code></pre>
+<hr>
+<h2>Q3 — What is Testcontainers and how does it work? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Testcontainers is a Java library that starts real Docker containers during tests and provides connection details via dynamic properties. Containers are automatically stopped after tests complete.</p>
+<p><strong>Basic usage</strong>:</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class OrderServiceIntegrationTest {
+
+    @Container  // managed by Testcontainers — started before tests, stopped after
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;)
+        .withDatabaseName(&quot;orderdb&quot;)
+        .withUsername(&quot;test&quot;)
+        .withPassword(&quot;test&quot;);
+
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(
+        DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;));
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        registry.add(&quot;spring.datasource.url&quot;, postgres::getJdbcUrl);
+        registry.add(&quot;spring.datasource.username&quot;, postgres::getUsername);
+        registry.add(&quot;spring.datasource.password&quot;, postgres::getPassword);
+        registry.add(&quot;spring.kafka.bootstrap-servers&quot;, kafka::getBootstrapServers);
+    }
+</code></pre>
+<p><strong>Why Testcontainers over embedded alternatives</strong>:</p>
+<ul>
+<li>Real PostgreSQL — Flyway migrations work perfectly, JSONB, procedures, triggers.</li>
+<li>Real Kafka — actual partition/consumer group behavior.</li>
+<li>Real Redis — RedisTemplate, Lua scripts, SCAN commands.</li>
+<li>Tests catch issues that H2/in-memory alternatives miss.</li>
+</ul>
+<hr>
+<h2>Q4 — How do you optimize Testcontainers startup time? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Starting containers for every test class is slow. Several strategies reduce overhead:</p>
+<p><strong>1. Static containers</strong> (shared across all tests in a class):</p>
+<pre><code class="language-java">@Container
+static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;);
+// Static = one container per test class (not per test method)
+</code></pre>
+<p><strong>2. Shared containers across classes</strong> (singleton pattern):</p>
+<pre><code class="language-java">public abstract class AbstractIntegrationTest {
+    static final PostgreSQLContainer&lt;?&gt; POSTGRES;
+    static final KafkaContainer KAFKA;
+
+    static {
+        POSTGRES = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;).withReuse(true);
+        KAFKA = new KafkaContainer(DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;)).withReuse(true);
+        POSTGRES.start();
+        KAFKA.start();
+    }
+}
+
+@SpringBootTest
+class OrderServiceTest extends AbstractIntegrationTest { ... }
+
+@SpringBootTest
+class PaymentServiceTest extends AbstractIntegrationTest { ... }
+</code></pre>
+<p><strong>3. Testcontainers reuse mode</strong> (via <code>.testcontainers.properties</code>):</p>
+<pre><code class="language-properties">testcontainers.reuse.enable=true
+</code></pre>
+<p>Containers with <code>.withReuse(true)</code> are NOT stopped after tests — reused across test runs (fast local development).</p>
+<p><strong>4. Pre-pulled images</strong>: Run <code>docker pull postgres:16</code> before tests to avoid pull latency in CI.</p>
+<p><strong>5. <code>@SpringBootTest</code> context caching</strong>: Spring caches the <code>ApplicationContext</code> across test classes with the same config — one JVM startup, many test classes.</p>
+<hr>
+<h2>Q5 — What is RestAssured and how do you use it for API testing? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+RestAssured is a Java DSL for testing RESTful APIs. It follows a given-when-then (BDD) syntax.</p>
+<pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
+class UserControllerTest {
+
+    @LocalServerPort
+    private int port;
+
+    @BeforeEach
+    void setUp() {
+        RestAssured.port = port;
+        RestAssured.basePath = &quot;/api/v1&quot;;
+    }
+
+    @Test
+    void shouldCreateUser() {
+        given()
+            .contentType(ContentType.JSON)
+            .body(&quot;&quot;&quot;
+                {
+                  &quot;email&quot;: &quot;user@example.com&quot;,
+                  &quot;password&quot;: &quot;SecurePass123!&quot;,
+                  &quot;fullName&quot;: &quot;John Doe&quot;
+                }
+                &quot;&quot;&quot;)
+        .when()
+            .post(&quot;/users&quot;)
+        .then()
+            .statusCode(201)
+            .body(&quot;email&quot;, equalTo(&quot;user@example.com&quot;))
+            .body(&quot;id&quot;, notNullValue())
+            .header(&quot;Location&quot;, containsString(&quot;/users/&quot;));
+    }
+
+    @Test
+    void shouldReturn401WhenNotAuthenticated() {
+        given()
+            .get(&quot;/users/profile&quot;)
+        .then()
+            .statusCode(401);
+    }
+}
+</code></pre>
+<p><strong>RequestSpecification</strong> (reuse common setup):</p>
+<pre><code class="language-java">RequestSpecification authSpec = new RequestSpecBuilder()
+    .setBaseUri(&quot;http://localhost:&quot; + port)
+    .addHeader(&quot;Authorization&quot;, &quot;Bearer &quot; + jwt)
+    .setContentType(ContentType.JSON)
+    .build();
+
+given(authSpec).get(&quot;/orders&quot;).then().statusCode(200);
+</code></pre>
+<hr>
+<h2>Q6 — What is WireMock and how is it used in gateway tests? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+WireMock is an HTTP server that simulates external services by returning configured stub responses. It allows testing in isolation without starting real downstream services.</p>
+<p><strong><code>wiremock-spring-boot</code></strong> integration:</p>
+<pre><code class="language-java">@SpringBootTest
+@EnableWireMock
+class ApiGatewayIntegrationTest {
+
+    @InjectWireMock
+    WireMockServer wireMock;
+
+    @Test
+    void shouldProxyOrderRequestToOrderService() {
+        // Stub order-service response
+        wireMock.stubFor(get(urlPathEqualTo(&quot;/api/v1/orders&quot;))
+            .withHeader(&quot;X-User-Id&quot;, equalTo(&quot;user-123&quot;))
+            .willReturn(aResponse()
+                .withStatus(200)
+                .withHeader(&quot;Content-Type&quot;, &quot;application/json&quot;)
+                .withBody(&quot;&quot;&quot;
+                    [{&quot;id&quot;: &quot;order-1&quot;, &quot;status&quot;: &quot;CONFIRMED&quot;}]
+                    &quot;&quot;&quot;)));
+
+        // Call through the gateway
+        given()
+            .header(&quot;Authorization&quot;, &quot;Bearer &quot; + generateJwt(&quot;user-123&quot;))
+        .when()
+            .get(&quot;/orders&quot;)
+        .then()
+            .statusCode(200)
+            .body(&quot;[0].status&quot;, equalTo(&quot;CONFIRMED&quot;));
+
+        // Verify stub was called
+        wireMock.verify(getRequestedFor(urlPathEqualTo(&quot;/api/v1/orders&quot;))
+            .withHeader(&quot;X-User-Id&quot;, equalTo(&quot;user-123&quot;)));
+    }
+</code></pre>
+<p><strong>Response templating</strong> (dynamic responses):</p>
+<pre><code class="language-java">wireMock.stubFor(get(urlPathMatching(&quot;/api/v1/orders/(.*)&quot;))
+    .willReturn(aResponse()
+        .withBody(&quot;{ \&quot;id\&quot;: \&quot;{{request.pathSegments.[3]}}\&quot; }&quot;)  // dynamic ID
+        .withTransformers(&quot;response-template&quot;)));
+</code></pre>
+<hr>
+<h2>Q7 — What is Awaitility and when do you need it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Awaitility is a library for writing asynchronous assertions. Instead of <code>Thread.sleep()</code>, you poll until a condition is met or timeout.</p>
+<p><strong>Problem without Awaitility</strong>:</p>
+<pre><code class="language-java">// WRONG — fragile timing
+orderService.placeOrder(request);
+Thread.sleep(2000);  // hope Kafka consumer processed by now
+assertThat(orderRepo.findById(orderId).getStatus()).isEqualTo(CONFIRMED);
+</code></pre>
+<p><strong>With Awaitility</strong>:</p>
+<pre><code class="language-java">@Test
+void shouldProcessOrderViaKafka() {
+    // Act: place order (publishes to Kafka)
+    UUID orderId = orderService.placeOrder(createOrderRequest());
+
+    // Assert: wait until Kafka consumer processes and updates order status
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .pollInterval(Duration.ofMillis(250))
+        .untilAsserted(() -&gt; {
+            Order order = orderRepo.findById(orderId).orElseThrow();
+            assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        });
+}
+</code></pre>
+<p><strong>Common patterns</strong>:</p>
+<pre><code class="language-java">// Wait for a condition
+await().atMost(5, SECONDS).until(() -&gt; emailService.getEmailCount() == 1);
+
+// Wait for assertion (exception-based — retries until no assertion error)
+await().atMost(10, SECONDS).untilAsserted(() -&gt;
+    assertThat(notificationRepo.findAll()).hasSize(1)
+);
+
+// Fail fast: ignore exceptions (service starting up) then assert
+await().atMost(30, SECONDS)
+       .ignoreExceptions()
+       .until(() -&gt; restTemplate.getForEntity(url, String.class).getStatusCode().is2xxSuccessful());
+</code></pre>
+<hr>
+<h2>Q8 — What are Spring Boot test slices and when do you use them? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Test slices load only a specific slice of the Spring context (not the full context), making tests faster and more focused.</p>
+<table>
+<thead>
+<tr>
+<th>Annotation</th>
+<th>Loads</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>@SpringBootTest</code></td>
+<td>Full Spring context</td>
+<td>Full integration test</td>
+</tr>
+<tr>
+<td><code>@WebMvcTest</code></td>
+<td>Web layer (controllers, filters, security)</td>
+<td>Controller unit tests with MockMvc</td>
+</tr>
+<tr>
+<td><code>@DataJpaTest</code></td>
+<td>JPA layer (entities, repositories, DataSource)</td>
+<td>Repository tests with embedded DB</td>
+</tr>
+<tr>
+<td><code>@DataRedisTest</code></td>
+<td>Redis layer (RedisTemplate, repositories)</td>
+<td>Redis integration tests</td>
+</tr>
+<tr>
+<td><code>@JsonTest</code></td>
+<td>Jackson serialization only</td>
+<td>JSON serialization/deserialization tests</td>
+</tr>
+<tr>
+<td><code>@WebFluxTest</code></td>
+<td>WebFlux layer (reactive controllers)</td>
+<td>Reactive controller tests</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// @WebMvcTest — only loads web layer, mocks @Service
+@WebMvcTest(OrderController.class)
+class OrderControllerTest {
+    @Autowired MockMvc mockMvc;
+    @MockBean OrderService orderService;  // mock service layer
+
+    @Test
+    void shouldReturn404WhenOrderNotFound() throws Exception {
+        when(orderService.getOrder(any())).thenThrow(new OrderNotFoundException(&quot;not found&quot;));
+
+        mockMvc.perform(get(&quot;/api/v1/orders/{id}&quot;, UUID.randomUUID())
+            .header(&quot;X-User-Id&quot;, &quot;user-123&quot;))
+            .andExpect(status().isNotFound());
+    }
+}
+
+// @DataJpaTest — loads JPA only, uses H2 by default (or real DB via @AutoConfigureTestDatabase)
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)  // use real DB
+@Testcontainers
+class OrderRepositoryTest {
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;);
+
+    @Autowired OrderRepository orderRepo;
+
+    @Test
+    void shouldFindActiveOrdersByCustomer() { ... }
+}
+</code></pre>
+<hr>
+<h2>Q9 — What is JaCoCo and how do you enforce coverage thresholds? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+JaCoCo (Java Code Coverage) measures what percentage of code is exercised by tests. It instruments bytecode and generates coverage reports.</p>
+<p><strong>Maven configuration</strong>:</p>
+<pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.jacoco&lt;/groupId&gt;
+    &lt;artifactId&gt;jacoco-maven-plugin&lt;/artifactId&gt;
+    &lt;executions&gt;
+        &lt;!-- Instrument classes before tests run --&gt;
+        &lt;execution&gt;
+            &lt;id&gt;prepare-agent&lt;/id&gt;
+            &lt;goals&gt;&lt;goal&gt;prepare-agent&lt;/goal&gt;&lt;/goals&gt;
+        &lt;/execution&gt;
+        &lt;!-- Check coverage thresholds after tests --&gt;
+        &lt;execution&gt;
+            &lt;id&gt;check&lt;/id&gt;
+            &lt;goals&gt;&lt;goal&gt;check&lt;/goal&gt;&lt;/goals&gt;
+            &lt;configuration&gt;
+                &lt;rules&gt;
+                    &lt;rule&gt;
+                        &lt;element&gt;BUNDLE&lt;/element&gt;
+                        &lt;limits&gt;
+                            &lt;limit&gt;
+                                &lt;counter&gt;INSTRUCTION&lt;/counter&gt;
+                                &lt;value&gt;COVEREDRATIO&lt;/value&gt;
+                                &lt;minimum&gt;0.80&lt;/minimum&gt;  &lt;!-- 80% instruction coverage --&gt;
+                            &lt;/limit&gt;
+                            &lt;limit&gt;
+                                &lt;counter&gt;BRANCH&lt;/counter&gt;
+                                &lt;value&gt;COVEREDRATIO&lt;/value&gt;
+                                &lt;minimum&gt;0.70&lt;/minimum&gt;  &lt;!-- 70% branch coverage --&gt;
+                            &lt;/limit&gt;
+                        &lt;/limits&gt;
+                    &lt;/rule&gt;
+                &lt;/rules&gt;
+            &lt;/configuration&gt;
+        &lt;/execution&gt;
+    &lt;/executions&gt;
+&lt;/plugin&gt;
+</code></pre>
+<p><strong>Excluding classes</strong> from coverage:</p>
+<pre><code class="language-xml">&lt;configuration&gt;
+    &lt;excludes&gt;
+        &lt;exclude&gt;**/dto/**&lt;/exclude&gt;      &lt;!-- DTOs/records — no logic --&gt;
+        &lt;exclude&gt;**/config/**&lt;/exclude&gt;   &lt;!-- Spring config classes --&gt;
+        &lt;exclude&gt;**/*Application.class&lt;/exclude&gt;
+    &lt;/excludes&gt;
+&lt;/configuration&gt;
+</code></pre>
+<hr>
+<h2>Q10 — What is Spring Cloud Contract and how does consumer-driven contract testing work? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Consumer-driven contract testing verifies that a service (producer) satisfies the contracts defined by its consumers, preventing integration breaks.</p>
+<p><strong>Workflow</strong>:</p>
+<ol>
+<li><strong>Consumer</strong> (api-gateway) defines the contract: &quot;I expect GET /users/{id} to return this JSON structure.&quot;</li>
+<li><strong>Contract</strong> is stored in the producer (user-service) or a shared <code>common</code> module.</li>
+<li><strong>Producer</strong> auto-generates tests from contracts and verifies its implementation satisfies them.</li>
+<li><strong>Stubs</strong> are generated from contracts and published to a repository.</li>
+<li><strong>Consumer</strong> uses the stubs in integration tests to test against a realistic mock.</li>
+</ol>
+<p><strong>Contract definition</strong> (Groovy DSL in <code>common</code> module):</p>
+<pre><code class="language-groovy">// src/test/resources/contracts/user/shouldReturnUserById.groovy
+Contract.make {
+    description &quot;should return user by ID&quot;
+    request {
+        method GET()
+        url $(consumer(regex(&#39;/api/v1/users/[0-9a-f\\-]+&#39;)),
+              producer(url(&#39;/api/v1/users/123e4567-e89b-12d3-a456-426614174000&#39;)))
+        headers { header(Authorization, $(consumer(regex(&#39;Bearer .+&#39;)),
+                                          producer(&#39;Bearer valid-token&#39;))) }
+    }
+    response {
+        status OK()
+        body([id: $(producer(regex(&#39;[0-9a-f\\-]+&#39;)), consumer(&#39;123e4567-e89b-12d3-a456-426614174000&#39;)),
+              email: $(producer(regex(&#39;.+@.+&#39;)), consumer(&#39;user@example.com&#39;))])
+        headers { contentType(applicationJson()) }
+    }
+}
+</code></pre>
+<p><strong>Consumer test using stub</strong>:</p>
+<pre><code class="language-java">@SpringBootTest
+@AutoConfigureStubRunner(ids = &quot;com.example:common:+:stubs:8080&quot;,
+                          stubsMode = StubRunnerProperties.StubsMode.LOCAL)
+class GatewayToUserServiceTest {
+    @Test
+    void shouldCallUserServiceAndReturnUser() {
+        // Calls WireMock stub auto-generated from contract
+        var user = restTemplate.getForObject(&quot;http://localhost:8080/api/v1/users/{id}&quot;, User.class, userId);
+        assertThat(user.email()).isNotNull();
+    }
+}
+</code></pre>
+<hr>
+<h2>Q11 — What is the difference between <code>@SpringBootTest</code> and <code>@WebMvcTest</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>@SpringBootTest</code></th>
+<th><code>@WebMvcTest</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Spring context</td>
+<td>Full (all beans)</td>
+<td>Web layer only</td>
+</tr>
+<tr>
+<td>Services</td>
+<td>Real beans (or <code>@MockBean</code>)</td>
+<td>Must mock (<code>@MockBean</code>)</td>
+</tr>
+<tr>
+<td>Repositories</td>
+<td>Real (need DB)</td>
+<td>Not loaded</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Slow (full context)</td>
+<td>Fast</td>
+</tr>
+<tr>
+<td>Use case</td>
+<td>Full integration test</td>
+<td>Controller logic, request mapping, validation</td>
+</tr>
+<tr>
+<td>Port</td>
+<td><code>RANDOM_PORT</code> or <code>DEFINED_PORT</code></td>
+<td>No real server (MockMvc)</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// @SpringBootTest — full stack
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+@Testcontainers
+class OrderIntegrationTest {
+    @LocalServerPort int port;
+    // All beans loaded — need Testcontainers for DB, Kafka, Redis
+}
+
+// @WebMvcTest — controller slice
+@WebMvcTest(OrderController.class)
+class OrderControllerUnitTest {
+    @Autowired MockMvc mockMvc;
+    @MockBean OrderService orderService;  // service layer mocked
+    // No DB/Kafka needed — fast test
+}
+</code></pre>
+<p><strong>Rule of thumb</strong>: Use <code>@WebMvcTest</code> for controller input validation, request mapping, security, and error handling. Use <code>@SpringBootTest</code> for end-to-end flows through all layers.</p>
+<hr>
+<h2>Q12 — How do you test Kafka consumers and producers with EmbeddedKafka? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>@EmbeddedKafka</code> starts an in-memory Kafka broker for unit/lightweight integration tests — faster than Testcontainers Kafka (no Docker required).</p>
+<pre><code class="language-java">@SpringBootTest
+@EmbeddedKafka(partitions = 1,
+               topics = {&quot;order.created&quot;, &quot;payment.processed&quot;},
+               bootstrapServersProperty = &quot;spring.kafka.bootstrap-servers&quot;)
+class OrderKafkaConsumerTest {
+
+    @Autowired
+    KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafkaTemplate;
+
+    @Autowired
+    OrderRepository orderRepository;
+
+    @Test
+    void shouldProcessPaymentEventAndUpdateOrderStatus() throws Exception {
+        // Arrange: create a pending order
+        Order order = orderRepository.save(Order.pending(UUID.randomUUID()));
+
+        // Act: send payment processed event to embedded Kafka
+        PaymentProcessedEvent event = new PaymentProcessedEvent(order.getId(), &quot;SUCCESS&quot;);
+        kafkaTemplate.send(&quot;payment.processed&quot;, order.getId().toString(), event).get();
+
+        // Assert: wait for consumer to process and update order
+        await().atMost(10, SECONDS).untilAsserted(() -&gt; {
+            Order updated = orderRepository.findById(order.getId()).orElseThrow();
+            assertThat(updated.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        });
+    }
+}
+</code></pre>
+<p><strong>EmbeddedKafka vs Testcontainers Kafka</strong>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>EmbeddedKafka</th>
+<th>Testcontainers Kafka</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Startup time</td>
+<td>~1 second</td>
+<td>~10 seconds</td>
+</tr>
+<tr>
+<td>Fidelity</td>
+<td>In-memory, slightly different</td>
+<td>Real Kafka</td>
+</tr>
+<tr>
+<td>Schema Registry</td>
+<td>Not supported</td>
+<td>Supported</td>
+</tr>
+<tr>
+<td>Avro</td>
+<td>Cannot test easily</td>
+<td>Full Avro support</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Uses Testcontainers Kafka for integration tests (Schema Registry + Avro support needed).</p>
+<hr>
+<h2>Q13 — How does <code>@Transactional</code> work in Spring tests? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+When a test method is annotated with <code>@Transactional</code>, Spring wraps the test in a transaction that is automatically <strong>rolled back</strong> after the test — leaving the database clean for the next test.</p>
+<pre><code class="language-java">@SpringBootTest
+@Transactional  // each test method runs in a transaction, rolled back after
+class OrderServiceTest {
+
+    @Autowired OrderService orderService;
+    @Autowired OrderRepository orderRepo;
+
+    @Test
+    void shouldCreateOrder() {
+        // This insert is rolled back after the test
+        Order order = orderService.createOrder(new CreateOrderRequest(...));
+
+        assertThat(order.getId()).isNotNull();
+        assertThat(orderRepo.findById(order.getId())).isPresent();
+    }   // &lt;-- ROLLBACK here — no cleanup needed in @AfterEach
+}
+</code></pre>
+<p><strong>Caveat</strong>: <code>@Transactional</code> on tests does NOT work for:</p>
+<ul>
+<li>Async code (<code>@Async</code>, Kafka consumers running in another thread) — they have their own transactions.</li>
+<li>Tests that use <code>REQUIRES_NEW</code> propagation (new transaction commits independently).</li>
+<li><code>@SpringBootTest(webEnvironment = RANDOM_PORT)</code> — the server runs in a separate thread.</li>
+</ul>
+<p><strong>For async tests</strong>: Use Testcontainers + Awaitility and clean up in <code>@AfterEach</code>:</p>
+<pre><code class="language-java">@AfterEach
+void cleanup() {
+    orderRepo.deleteAll();
+    outboxRepo.deleteAll();
+}
+</code></pre>
+<hr>
+<h2>Q14 — What is test isolation and how do you achieve it in integration tests? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Test isolation ensures that tests don&#39;t affect each other (no shared state, no ordering dependency). Without isolation, tests that pass individually may fail when run together.</p>
+<p><strong>Sources of shared state in integration tests</strong>:</p>
+<ol>
+<li>Database rows from previous tests.</li>
+<li>Redis keys from previous tests.</li>
+<li>Kafka topic offsets.</li>
+<li>Spring context state (though Spring caches contexts — usually safe).</li>
+</ol>
+<p><strong>Strategies</strong>:</p>
+<p><strong>1. <code>@Transactional</code> rollback</strong> (see Q13 — easiest for DB):</p>
+<pre><code class="language-java">@Transactional  // auto-rollback
+class OrderRepoTest { ... }
+</code></pre>
+<p><strong>2. <code>@BeforeEach</code> cleanup</strong>:</p>
+<pre><code class="language-java">@BeforeEach
+void setUp() {
+    orderRepo.deleteAll();
+    redisTemplate.delete(&quot;session:*&quot;);  // or use FLUSHDB for test Redis instance
+}
+</code></pre>
+<p><strong>3. Unique test data</strong> (no cleanup needed):</p>
+<pre><code class="language-java">String uniqueEmail = &quot;user-&quot; + UUID.randomUUID() + &quot;@test.com&quot;;  // unique per test
+</code></pre>
+<p><strong>4. Separate Testcontainers per class</strong> (full isolation, slow):
+Each test class gets its own containers — guaranteed clean state.</p>
+<p><strong>5. Database transactions with TRUNCATE</strong> (fast for large datasets):</p>
+<pre><code class="language-java">@BeforeEach
+@Sql(scripts = &quot;/sql/truncate-tables.sql&quot;)  // TRUNCATE all tables before each test
+void setUp() { }
+</code></pre>
+<hr>
+<h2>Q15 — How do you test <code>@RetryableTopic</code> and DLT behavior? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Testing retry and DLT behavior requires verifying that failed messages are retried N times and then routed to the DLT topic.</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class OrderKafkaDLTTest {
+
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;));
+
+    @Autowired KafkaTemplate&lt;String, String&gt; kafkaTemplate;
+
+    @SpyBean  // spy on real bean to simulate failures
+    OrderCreatedEventConsumer orderConsumer;
+
+    @Test
+    void shouldRouteToDLTAfterMaxRetries() {
+        // Arrange: make consumer throw on first 4 attempts
+        AtomicInteger attempts = new AtomicInteger(0);
+        doAnswer(inv -&gt; {
+            if (attempts.incrementAndGet() &lt;= 4) throw new RuntimeException(&quot;transient failure&quot;);
+            return null;
+        }).when(orderConsumer).consume(any());
+
+        // Act: send message
+        kafkaTemplate.send(&quot;order.created&quot;, &quot;key&quot;, &quot;payload&quot;);
+
+        // Assert: DLT receives the message after 4 failures
+        Consumer&lt;String, String&gt; dltConsumer = buildConsumer(&quot;test-group&quot;);
+        dltConsumer.subscribe(List.of(&quot;order.created.DLT&quot;));
+
+        await().atMost(30, SECONDS).untilAsserted(() -&gt; {
+            ConsumerRecords&lt;String, String&gt; records = dltConsumer.poll(Duration.ofSeconds(1));
+            assertThat(records.count()).isGreaterThan(0);
+        });
+    }
+}
+</code></pre>
+<p><strong>Verify retry attempts counter</strong>: Use <code>@SpyBean</code> on the consumer and <code>verify(consumer, times(4)).consume(any())</code>.</p>
+<hr>
+<h2>Q16 — What is MockMvc and how does it differ from RestAssured? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>MockMvc</th>
+<th>RestAssured</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Server</td>
+<td>No real server (mock servlet)</td>
+<td>Real HTTP server (RANDOM_PORT)</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Fast (no network)</td>
+<td>Slower (HTTP stack)</td>
+</tr>
+<tr>
+<td>Use with</td>
+<td><code>@WebMvcTest</code>, <code>@SpringBootTest</code></td>
+<td><code>@SpringBootTest(webEnvironment=RANDOM_PORT)</code></td>
+</tr>
+<tr>
+<td>Assertion style</td>
+<td>Hamcrest matchers (<code>andExpect</code>)</td>
+<td>BDD (<code>given/when/then</code>)</td>
+</tr>
+<tr>
+<td>WebFlux</td>
+<td>Use WebTestClient</td>
+<td>Use RestAssured</td>
+</tr>
+</tbody></table>
+<p><strong>MockMvc</strong>:</p>
+<pre><code class="language-java">@Test
+void shouldReturnOrderById() throws Exception {
+    mockMvc.perform(get(&quot;/api/v1/orders/{id}&quot;, orderId)
+        .header(&quot;X-User-Id&quot;, &quot;user-123&quot;)
+        .contentType(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath(&quot;$.id&quot;).value(orderId.toString()))
+        .andExpect(jsonPath(&quot;$.status&quot;).value(&quot;CONFIRMED&quot;))
+        .andDo(print());  // print request/response for debugging
+}
+</code></pre>
+<p><strong>RestAssured</strong> (see Q5 for full example).</p>
+<p><strong>WebTestClient</strong> (Spring WebFlux / api-gateway):</p>
+<pre><code class="language-java">@Test
+void shouldProxyToOrderService() {
+    webTestClient.get().uri(&quot;/orders&quot;)
+        .header(&quot;Authorization&quot;, &quot;Bearer &quot; + jwt)
+        .exchange()
+        .expectStatus().isOk()
+        .expectBodyList(OrderResponse.class)
+        .hasSize(2);
+}
+</code></pre>
+<hr>
+<h2>Q17 — How do you generate a JWT for integration tests? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Integration tests for protected endpoints need a valid JWT that passes the gateway&#39;s validation.</p>
+<p><strong>Using jjwt</strong> (same library as production user-service):</p>
+<pre><code class="language-java">public class TestJwtHelper {
+
+    // Use same secret as in test application.properties
+    private static final String TEST_SECRET = &quot;test-secret-key-at-least-256-bits-long&quot;;
+
+    public static String generateToken(String userId, String email, String role) {
+        SecretKey key = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
+
+        return Jwts.builder()
+            .subject(userId)
+            .claim(&quot;email&quot;, email)
+            .claim(&quot;role&quot;, role)
+            .issuedAt(new Date())
+            .expiration(new Date(System.currentTimeMillis() + 3_600_000))  // 1 hour
+            .signWith(key, Jwts.SIG.HS256)
+            .compact();
+    }
+}
+
+// Usage in test
+@Test
+void shouldReturnOrdersForAuthenticatedUser() {
+    String jwt = TestJwtHelper.generateToken(&quot;user-123&quot;, &quot;user@test.com&quot;, &quot;USER&quot;);
+
+    given()
+        .header(&quot;Authorization&quot;, &quot;Bearer &quot; + jwt)
+    .when()
+        .get(&quot;/orders&quot;)
+    .then()
+        .statusCode(200);
+}
+</code></pre>
+<p><strong>For Redis session tests</strong>: Pre-populate Redis with a session entry matching the JWT:</p>
+<pre><code class="language-java">@BeforeEach
+void setUp() {
+    String sessionKey = &quot;session:&quot; + jwt;
+    redisTemplate.opsForHash().put(sessionKey, &quot;userId&quot;, &quot;user-123&quot;);
+    redisTemplate.opsForHash().put(sessionKey, &quot;email&quot;, &quot;user@test.com&quot;);
+    redisTemplate.opsForHash().put(sessionKey, &quot;role&quot;, &quot;USER&quot;);
+    redisTemplate.expire(sessionKey, Duration.ofMinutes(30));
+}
+</code></pre>
+<hr>
+<h2>Q18 — What is <code>DockerComposeContainer</code> in Testcontainers and how is it used for E2E tests? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>DockerComposeContainer</code> starts the entire system using <code>docker-compose.yml</code>, enabling full end-to-end testing against all services.</p>
+<pre><code class="language-java">// e2e-tests module
+@Testcontainers
+class FullOrderFlowE2ETest {
+
+    @Container
+    static DockerComposeContainer&lt;?&gt; compose =
+        new DockerComposeContainer&lt;&gt;(new File(&quot;../docker-compose.yml&quot;))
+            .withExposedService(&quot;api-gateway&quot;, 8080,
+                Wait.forHttp(&quot;/actuator/health&quot;).forStatusCode(200)
+                    .withStartupTimeout(Duration.ofMinutes(3)))
+            .withExposedService(&quot;order-service&quot;, 8083,
+                Wait.forHttp(&quot;/actuator/health&quot;).forStatusCode(200))
+            .withLocalCompose(true);   // use local docker compose binary
+
+    @Test
+    void shouldCompleteFullOrderFlow() {
+        int gatewayPort = compose.getServicePort(&quot;api-gateway&quot;, 8080);
+        String baseUri = &quot;http://localhost:&quot; + gatewayPort;
+
+        // Register user
+        String jwt = given().baseUri(baseUri)
+            .body(new RegisterRequest(&quot;e2e@test.com&quot;, &quot;Password123!&quot;))
+            .post(&quot;/auth/register&quot;)
+            .then().statusCode(201).extract().path(&quot;token&quot;);
+
+        // Create order
+        String orderId = given().baseUri(baseUri)
+            .header(&quot;Authorization&quot;, &quot;Bearer &quot; + jwt)
+            .body(new CreateOrderRequest(...))
+            .post(&quot;/orders&quot;)
+            .then().statusCode(201).extract().path(&quot;id&quot;);
+
+        // Wait for Kafka payment processing
+        await().atMost(30, SECONDS).untilAsserted(() -&gt;
+            given().baseUri(baseUri).header(&quot;Authorization&quot;, &quot;Bearer &quot; + jwt)
+                .get(&quot;/orders/&quot; + orderId)
+                .then().body(&quot;status&quot;, equalTo(&quot;CONFIRMED&quot;)));
+    }
+}
+</code></pre>
+<hr>
+<h2>Q19 — What are <code>@ParameterizedTest</code> and data sources in JUnit 5? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@ParameterizedTest</code> runs the same test multiple times with different input values, reducing code duplication.</p>
+<pre><code class="language-java">@ParameterizedTest(name = &quot;status={0} should be terminal={1}&quot;)
+@CsvSource({
+    &quot;PENDING,   false&quot;,
+    &quot;CONFIRMED, false&quot;,
+    &quot;CANCELLED, true&quot;,
+    &quot;DELIVERED, true&quot;
+})
+void shouldDetermineIfOrderIsTerminal(String status, boolean expected) {
+    assertThat(OrderStatus.valueOf(status).isTerminal()).isEqualTo(expected);
+}
+
+// @ValueSource for single parameter
+@ParameterizedTest
+@ValueSource(strings = {&quot;&quot;, &quot; &quot;, &quot;\t&quot;, &quot;\n&quot;})
+void shouldRejectBlankOrderNotes(String notes) {
+    assertThatThrownBy(() -&gt; new CreateOrderRequest(UUID.randomUUID(), List.of(), notes))
+        .isInstanceOf(IllegalArgumentException.class);
+}
+
+// @MethodSource for complex objects
+@ParameterizedTest
+@MethodSource(&quot;provideInvalidOrders&quot;)
+void shouldRejectInvalidOrders(CreateOrderRequest request, String expectedError) {
+    assertThatThrownBy(() -&gt; orderService.create(request))
+        .hasMessageContaining(expectedError);
+}
+
+static Stream&lt;Arguments&gt; provideInvalidOrders() {
+    return Stream.of(
+        Arguments.of(new CreateOrderRequest(null, List.of()), &quot;customerId is required&quot;),
+        Arguments.of(new CreateOrderRequest(UUID.randomUUID(), List.of()), &quot;items cannot be empty&quot;)
+    );
+}
+</code></pre>
+<hr>
+<h2>Q20 — What is the test data builder pattern and why is it useful? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Test data builders create test objects with sensible defaults, allowing tests to only specify the fields they care about.</p>
+<p><strong>Without builder</strong> (verbose, fragile):</p>
+<pre><code class="language-java">Order order = new Order(
+    UUID.randomUUID(), UUID.randomUUID(), &quot;customer@example.com&quot;,
+    OrderStatus.PENDING, new ArrayList&lt;&gt;(), BigDecimal.TEN,
+    &quot;123 Main St&quot;, null, Instant.now(), null, null
+);
+</code></pre>
+<p><strong>With builder</strong>:</p>
+<pre><code class="language-java">public class OrderTestBuilder {
+    private UUID id = UUID.randomUUID();
+    private UUID customerId = UUID.randomUUID();
+    private OrderStatus status = OrderStatus.PENDING;
+    private BigDecimal totalAmount = new BigDecimal(&quot;99.99&quot;);
+    private List&lt;OrderItem&gt; items = List.of(OrderItemTestBuilder.anItem().build());
+
+    public static OrderTestBuilder anOrder() { return new OrderTestBuilder(); }
+
+    public OrderTestBuilder withStatus(OrderStatus status) { this.status = status; return this; }
+    public OrderTestBuilder withCustomerId(UUID id) { this.customerId = id; return this; }
+    public OrderTestBuilder withTotalAmount(BigDecimal amount) { this.totalAmount = amount; return this; }
+
+    public Order build() { return new Order(id, customerId, status, totalAmount, items); }
+    public Order buildAndSave(OrderRepository repo) { return repo.save(build()); }
+}
+
+// Test using builder — only specify what matters
+Order confirmedOrder = anOrder().withStatus(CONFIRMED).build();
+Order userOrder = anOrder().withCustomerId(testUserId).build();
+</code></pre>
+<hr>
+<h2>Q21 — How do you test Redis cache behavior in Spring Boot? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Use <code>@DataRedisTest</code> or <code>@SpringBootTest</code> with a Testcontainers Redis instance to test real Redis behavior.</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class ProductCacheTest {
+
+    @Container
+    static GenericContainer&lt;?&gt; redis = new GenericContainer&lt;&gt;(&quot;redis:7-alpine&quot;)
+        .withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void config(DynamicPropertyRegistry registry) {
+        registry.add(&quot;spring.data.redis.host&quot;, redis::getHost);
+        registry.add(&quot;spring.data.redis.port&quot;, () -&gt; redis.getMappedPort(6379));
+    }
+
+    @Autowired ProductService productService;
+    @Autowired StringRedisTemplate redisTemplate;
+
+    @Test
+    void shouldReturnCacheHitOnSecondCall() {
+        UUID productId = createTestProduct();
+
+        // First call — cache miss, loads from DB
+        productService.getProduct(productId);
+        assertThat(redisTemplate.hasKey(&quot;product:&quot; + productId)).isTrue();
+
+        // Second call — cache hit (no DB query)
+        productService.getProduct(productId);
+
+        // Verify cache HIT header in HTTP response
+        given().get(&quot;/api/v1/products/&quot; + productId)
+               .then().header(&quot;X-Cache&quot;, &quot;HIT&quot;);
+    }
+
+    @Test
+    void shouldEvictCacheOnUpdate() {
+        UUID productId = createTestProduct();
+        productService.getProduct(productId);  // populate cache
+
+        productService.updateProduct(productId, new UpdateProductRequest(&quot;New Name&quot;, null, null));
+
+        assertThat(redisTemplate.hasKey(&quot;product:&quot; + productId)).isFalse();  // evicted
+    }
+}
+</code></pre>
+<hr>
+<h2>Q22 — What is <code>@MockBean</code> vs <code>@SpyBean</code> in Spring Boot tests? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>@MockBean</code></th>
+<th><code>@SpyBean</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Creates</td>
+<td>Full mock (all methods return defaults)</td>
+<td>Spy on real bean (delegates to real impl)</td>
+</tr>
+<tr>
+<td>Default behavior</td>
+<td>Returns null/0/false/empty</td>
+<td>Calls real method</td>
+</tr>
+<tr>
+<td>Override</td>
+<td>All methods stubbed</td>
+<td>Selectively override specific methods</td>
+</tr>
+<tr>
+<td>Use case</td>
+<td>Replace a dependency entirely</td>
+<td>Partially mock a real bean</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// @MockBean — replace entire service with mock
+@WebMvcTest(OrderController.class)
+class OrderControllerTest {
+    @MockBean
+    OrderService orderService;   // completely mocked
+
+    @Test
+    void testGetOrder() {
+        when(orderService.getOrder(any())).thenReturn(new OrderDto(...));
+        mockMvc.perform(get(&quot;/orders/{id}&quot;, orderId)).andExpect(status().isOk());
+    }
+}
+
+// @SpyBean — wrap real bean, only override specific method
+@SpringBootTest
+class OutboxPublisherTest {
+    @SpyBean
+    OutboxEventPublisher publisher;  // real bean, but spied on
+
+    @Test
+    void shouldRetryOnKafkaFailure() {
+        // Override just the Kafka send — real DB operations still run
+        doThrow(new KafkaException(&quot;timeout&quot;)).doCallRealMethod()
+            .when(publisher).publishToKafka(any());
+
+        publisher.publishPendingEvents();
+
+        verify(publisher, times(2)).publishToKafka(any());  // first throw, second success
+    }
+}
+</code></pre>
+<hr>
+<h2>Q23 — How do you test outbox event publishing? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The outbox pattern requires testing that: (1) business operation + outbox insert are in the same transaction, and (2) the poller picks up events and publishes to Kafka.</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class OutboxIntegrationTest {
+
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;);
+
+    @Container
+    static KafkaContainer kafka = new KafkaContainer(
+        DockerImageName.parse(&quot;confluentinc/cp-kafka:7.6.1&quot;));
+
+    @Autowired OrderService orderService;
+    @Autowired OutboxRepository outboxRepo;
+    @Autowired KafkaConsumer&lt;String, String&gt; testConsumer;
+
+    @Test
+    void shouldWriteOutboxEventInSameTransactionAsOrder() {
+        // Act
+        Order order = orderService.createOrder(validCreateRequest());
+
+        // Assert: outbox event created in same transaction
+        List&lt;OutboxEvent&gt; events = outboxRepo.findByAggregateId(order.getId());
+        assertThat(events).hasSize(1);
+        assertThat(events.get(0).getStatus()).isEqualTo(&quot;PENDING&quot;);
+        assertThat(events.get(0).getTopic()).isEqualTo(&quot;order.created&quot;);
+    }
+
+    @Test
+    void shouldPublishOutboxEventToKafka() {
+        Order order = orderService.createOrder(validCreateRequest());
+        testConsumer.subscribe(List.of(&quot;order.created&quot;));
+
+        // Outbox poller runs on schedule — trigger manually or wait
+        await().atMost(10, SECONDS).untilAsserted(() -&gt; {
+            ConsumerRecords&lt;String, String&gt; records = testConsumer.poll(Duration.ofSeconds(1));
+            assertThat(records.count()).isGreaterThan(0);
+
+            // Outbox event marked as PUBLISHED
+            OutboxEvent event = outboxRepo.findByAggregateId(order.getId()).get(0);
+            assertThat(event.getStatus()).isEqualTo(&quot;PUBLISHED&quot;);
+        });
+    }
+
+    @Test
+    void shouldRollbackOutboxEventOnOrderFailure() {
+        // If order creation fails, outbox should also NOT be saved (same transaction)
+        assertThatThrownBy(() -&gt; orderService.createOrder(invalidRequest()));
+
+        assertThat(outboxRepo.findAll()).isEmpty();
+    }
+}
+</code></pre>
+<hr>
+<h2>Q24 — What is a <code>@Tag</code> annotation and how do you use it to filter tests? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@Tag</code> categorizes tests. CI/CD pipelines can selectively run or exclude tagged test groups.</p>
+<pre><code class="language-java">// Apply tag to test class or method
+@Tag(&quot;integration&quot;)
+@SpringBootTest
+class OrderIntegrationTest { ... }
+
+@Tag(&quot;unit&quot;)
+class OrderServiceUnitTest { ... }
+
+@Test
+@Tag(&quot;slow&quot;)
+void shouldProcessLargeOrderBatch() { ... }
+</code></pre>
+<p><strong>Maven Surefire configuration</strong> (JUnit 5 groups):</p>
+<pre><code class="language-xml">&lt;plugin&gt;
+    &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+    &lt;artifactId&gt;maven-surefire-plugin&lt;/artifactId&gt;
+    &lt;configuration&gt;
+        &lt;!-- Include only unit tests in normal build --&gt;
+        &lt;groups&gt;unit&lt;/groups&gt;
+        &lt;!-- Exclude slow tests --&gt;
+        &lt;excludedGroups&gt;slow,performance&lt;/excludedGroups&gt;
+    &lt;/configuration&gt;
+&lt;/plugin&gt;
+</code></pre>
+<p><strong>Run integration tests separately in CI</strong>:</p>
+<pre><code class="language-xml">&lt;execution&gt;
+    &lt;id&gt;integration-tests&lt;/id&gt;
+    &lt;phase&gt;integration-test&lt;/phase&gt;
+    &lt;configuration&gt;
+        &lt;groups&gt;integration&lt;/groups&gt;
+    &lt;/configuration&gt;
+&lt;/execution&gt;
+</code></pre>
+<p><strong>Maven CLI</strong>:</p>
+<pre><code class="language-bash">mvn test -Dgroups=unit              # unit tests only
+mvn test -Dgroups=integration       # integration tests only
+mvn test -DexcludedGroups=slow      # skip slow tests
+</code></pre>
+<hr>
+<h2>Q25 — How do you test Spring Security and JWT authentication? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Testing security requires verifying: unauthenticated requests are rejected, authenticated requests pass, and authorization rules (roles) are enforced.</p>
+<pre><code class="language-java">@WebMvcTest(OrderController.class)
+class OrderControllerSecurityTest {
+
+    @Autowired MockMvc mockMvc;
+    @MockBean OrderService orderService;
+
+    // Test 1: No auth → 401
+    @Test
+    void shouldReturn401WhenNoToken() throws Exception {
+        mockMvc.perform(get(&quot;/api/v1/orders&quot;))
+               .andExpect(status().isUnauthorized());
+    }
+
+    // Test 2: Admin endpoint with USER role → 403
+    @Test
+    @WithMockUser(roles = &quot;USER&quot;)
+    void shouldReturn403WhenUserAccessesAdminEndpoint() throws Exception {
+        mockMvc.perform(get(&quot;/api/v1/admin/orders&quot;))
+               .andExpect(status().isForbidden());
+    }
+
+    // Test 3: Custom JWT headers (this system&#39;s pattern)
+    @Test
+    void shouldReturnOrdersWhenXUserIdHeaderPresent() throws Exception {
+        when(orderService.getOrders(any())).thenReturn(List.of());
+
+        mockMvc.perform(get(&quot;/api/v1/orders&quot;)
+            .header(&quot;X-User-Id&quot;, &quot;user-123&quot;)
+            .header(&quot;X-User-Role&quot;, &quot;USER&quot;))
+            .andExpect(status().isOk());
+    }
+}
+</code></pre>
+<p><strong>Integration test with real JWT</strong>:</p>
+<pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
+class AuthFlowIntegrationTest {
+    @Test
+    void shouldLoginAndAccessProtectedEndpoint() {
+        // Login
+        String token = given().body(new LoginRequest(&quot;user@test.com&quot;, &quot;password&quot;))
+            .post(&quot;/auth/login&quot;).then().statusCode(200)
+            .extract().path(&quot;token&quot;);
+
+        // Access protected endpoint
+        given().header(&quot;Authorization&quot;, &quot;Bearer &quot; + token)
+            .get(&quot;/orders&quot;)
+            .then().statusCode(200);
+    }
+}
+</code></pre>
+<hr>
+<h2>Q26 — What is <code>@DynamicPropertySource</code> and why is it needed with Testcontainers? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>@DynamicPropertySource</code> overrides Spring&#39;s <code>Environment</code> properties at test startup with values that are only known at runtime (e.g., Testcontainers&#39; dynamically assigned ports).</p>
+<p><strong>Problem</strong>: Testcontainers starts containers on a random port (to avoid conflicts). Spring configuration is typically evaluated before tests start — so <code>localhost:5432</code> would be wrong.</p>
+<p><strong>Solution</strong>:</p>
+<pre><code class="language-java">@SpringBootTest
+@Testcontainers
+class ServiceTest {
+
+    @Container
+    static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;);
+
+    @Container
+    static GenericContainer&lt;?&gt; redis = new GenericContainer&lt;&gt;(&quot;redis:7&quot;)
+        .withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void overrideProperties(DynamicPropertyRegistry registry) {
+        // postgres.getJdbcUrl() returns something like:
+        // jdbc:postgresql://localhost:49823/test
+        registry.add(&quot;spring.datasource.url&quot;, postgres::getJdbcUrl);
+        registry.add(&quot;spring.datasource.username&quot;, postgres::getUsername);
+        registry.add(&quot;spring.datasource.password&quot;, postgres::getPassword);
+
+        // Redis on a random port
+        registry.add(&quot;spring.data.redis.host&quot;, redis::getHost);
+        registry.add(&quot;spring.data.redis.port&quot;, () -&gt; redis.getMappedPort(6379));
+    }
+}
+</code></pre>
+<p><strong>Alternative</strong>: Use <code>ApplicationContextInitializer</code> or Testcontainers&#39; <code>@ServiceConnection</code> (Spring Boot 3.1+):</p>
+<pre><code class="language-java">@Container
+@ServiceConnection   // auto-wires Spring Boot datasource properties
+static PostgreSQLContainer&lt;?&gt; postgres = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16&quot;);
+</code></pre>
+<hr>
+<h2>Q27 — How do you test rate limiting behavior in the API gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Rate limiting (token bucket) needs to be tested by sending enough requests to exhaust the bucket and verifying that subsequent requests are rejected with 429.</p>
+<pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
+@Testcontainers
+class RateLimitingIntegrationTest {
+
+    @Container
+    static GenericContainer&lt;?&gt; redis = new GenericContainer&lt;&gt;(&quot;redis:7-alpine&quot;)
+        .withExposedPorts(6379);
+
+    @DynamicPropertySource
+    static void config(DynamicPropertyRegistry registry) {
+        registry.add(&quot;spring.data.redis.host&quot;, redis::getHost);
+        registry.add(&quot;spring.data.redis.port&quot;, () -&gt; redis.getMappedPort(6379));
+    }
+
+    @Test
+    void shouldReturn429AfterRateLimitExceeded() {
+        String jwt = TestJwtHelper.generateToken(&quot;user-rate-test&quot;, &quot;test@test.com&quot;, &quot;USER&quot;);
+        String auth = &quot;Bearer &quot; + jwt;
+
+        // Send requests up to the rate limit (e.g., 10 per second)
+        for (int i = 0; i &lt; 10; i++) {
+            given().header(&quot;Authorization&quot;, auth)
+                .get(&quot;/api/v1/products&quot;)
+                .then().statusCode(200);
+        }
+
+        // Next request should be rate limited
+        given().header(&quot;Authorization&quot;, auth)
+            .get(&quot;/api/v1/products&quot;)
+            .then()
+            .statusCode(429)
+            .header(&quot;X-RateLimit-Remaining&quot;, &quot;0&quot;);
+    }
+}
+</code></pre>
+<hr>
+<h2>Q28 — What is the difference between unit tests and integration tests? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Unit Test</th>
+<th>Integration Test</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Scope</td>
+<td>Single class or function</td>
+<td>Multiple components together</td>
+</tr>
+<tr>
+<td>Dependencies</td>
+<td>Mocked (Mockito)</td>
+<td>Real (Testcontainers)</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Milliseconds</td>
+<td>Seconds to minutes</td>
+</tr>
+<tr>
+<td>Infrastructure</td>
+<td>None</td>
+<td>DB, Kafka, Redis</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>Perfect — only tests one thing</td>
+<td>Tests component interactions</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>Easy — small scope</td>
+<td>Harder — many components involved</td>
+</tr>
+</tbody></table>
+<pre><code class="language-java">// Unit test — mock all dependencies
+class OrderServiceUnitTest {
+    @Mock OrderRepository orderRepository;
+    @Mock KafkaTemplate&lt;String, OrderCreatedEvent&gt; kafkaTemplate;
+    @InjectMocks OrderService orderService;
+
+    @Test
+    void shouldThrowWhenCustomerNotFound() {
+        when(orderRepository.findByCustomerId(any())).thenReturn(Optional.empty());
+        assertThatThrownBy(() -&gt; orderService.getCustomerOrders(UUID.randomUUID()))
+            .isInstanceOf(CustomerNotFoundException.class);
+    }
+}
+
+// Integration test — real database
+@SpringBootTest
+@Testcontainers
+class OrderServiceIntegrationTest {
+    @Autowired OrderService orderService;
+    @Autowired OrderRepository orderRepository;
+
+    @Test
+    void shouldPersistOrderWithItems() {
+        Order created = orderService.createOrder(validRequest());
+        Order loaded = orderRepository.findByIdWithItems(created.getId()).orElseThrow();
+        assertThat(loaded.getItems()).hasSize(2);
+    }
+}
+</code></pre>
+<hr>
+<h2>Q29 — How do you measure and improve test execution speed? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Slow tests discourage running them frequently. Optimization reduces the feedback loop.</p>
+<p><strong>Profiling</strong>:</p>
+<pre><code class="language-bash"># Maven Surefire report (surefire-reports/*.txt)
+mvn test -Dsurefire.reportFormat=brief
+# Shows time per test class
+
+# JUnit 5 built-in timing
+@ExtendWith(TimingExtension.class)
+</code></pre>
+<p><strong>Optimization strategies</strong>:</p>
+<p><strong>1. Parallelize test classes</strong> (Maven Surefire):</p>
+<pre><code class="language-xml">&lt;configuration&gt;
+    &lt;forkCount&gt;2&lt;/forkCount&gt;          &lt;!-- 2 JVM forks --&gt;
+    &lt;reuseForks&gt;true&lt;/reuseForks&gt;
+    &lt;parallel&gt;classes&lt;/parallel&gt;      &lt;!-- parallel execution within fork --&gt;
+    &lt;useUnlimitedThreads&gt;true&lt;/useUnlimitedThreads&gt;
+&lt;/configuration&gt;
+</code></pre>
+<p><strong>2. Spring context caching</strong>: Tests with the same <code>@SpringBootTest</code> config share the Spring context. Minimize <code>@MockBean</code> usage (each different set of mocks = new context).</p>
+<p><strong>3. Testcontainers reuse</strong> (see Q4): Avoid starting/stopping containers per test class.</p>
+<p><strong>4. Test slices</strong> (see Q8): <code>@WebMvcTest</code> is 3–10× faster than <code>@SpringBootTest</code>.</p>
+<p><strong>5. Avoid <code>@BeforeAll</code> heavy setup in every class</strong>: Use abstract base class with static shared containers.</p>
+<p><strong>6. Run unit tests separately from integration tests</strong> (see Q24): Fast unit tests run on every commit; slow integration tests run on PR merge.</p>
+<hr>
+<h2>Q30 — What is the jacoco-report aggregate module and how does it combine coverage? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+In a multi-module Maven project, each module produces its own JaCoCo report. An <strong>aggregate report module</strong> (<code>jacoco-report/</code>) collects all module reports into a single combined report.</p>
+<p><strong><code>jacoco-report/pom.xml</code></strong>:</p>
+<pre><code class="language-xml">&lt;project&gt;
+    &lt;artifactId&gt;jacoco-report&lt;/artifactId&gt;
+    &lt;packaging&gt;pom&lt;/packaging&gt;
+
+    &lt;dependencies&gt;
+        &lt;!-- Reference all modules whose coverage to aggregate --&gt;
+        &lt;dependency&gt;&lt;artifactId&gt;order-service&lt;/artifactId&gt;...&lt;/dependency&gt;
+        &lt;dependency&gt;&lt;artifactId&gt;payment-service&lt;/artifactId&gt;...&lt;/dependency&gt;
+        &lt;dependency&gt;&lt;artifactId&gt;user-service&lt;/artifactId&gt;...&lt;/dependency&gt;
+        &lt;!-- ... all services --&gt;
+    &lt;/dependencies&gt;
+
+    &lt;build&gt;
+        &lt;plugins&gt;
+            &lt;plugin&gt;
+                &lt;groupId&gt;org.jacoco&lt;/groupId&gt;
+                &lt;artifactId&gt;jacoco-maven-plugin&lt;/artifactId&gt;
+                &lt;executions&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;aggregate-report&lt;/id&gt;
+                        &lt;phase&gt;verify&lt;/phase&gt;
+                        &lt;goals&gt;
+                            &lt;goal&gt;report-aggregate&lt;/goal&gt;   &lt;!-- combines all module reports --&gt;
+                        &lt;/goals&gt;
+                        &lt;configuration&gt;
+                            &lt;dataFileIncludes&gt;
+                                &lt;!-- Collect .exec files from all modules --&gt;
+                                &lt;dataFileInclude&gt;**/jacoco.exec&lt;/dataFileInclude&gt;
+                            &lt;/dataFileIncludes&gt;
+                            &lt;outputDirectory&gt;${project.reporting.outputDirectory}/jacoco-aggregate&lt;/outputDirectory&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                    &lt;execution&gt;
+                        &lt;id&gt;check-aggregate&lt;/id&gt;
+                        &lt;goals&gt;&lt;goal&gt;check&lt;/goal&gt;&lt;/goals&gt;
+                        &lt;configuration&gt;
+                            &lt;rules&gt;
+                                &lt;rule&gt;
+                                    &lt;limits&gt;
+                                        &lt;limit&gt;
+                                            &lt;counter&gt;INSTRUCTION&lt;/counter&gt;
+                                            &lt;value&gt;COVEREDRATIO&lt;/value&gt;
+                                            &lt;minimum&gt;0.80&lt;/minimum&gt;  &lt;!-- 80% across ALL modules --&gt;
+                                        &lt;/limit&gt;
+                                    &lt;/limits&gt;
+                                &lt;/rule&gt;
+                            &lt;/rules&gt;
+                        &lt;/configuration&gt;
+                    &lt;/execution&gt;
+                &lt;/executions&gt;
+            &lt;/plugin&gt;
+        &lt;/plugins&gt;
+    &lt;/build&gt;
+&lt;/project&gt;
+</code></pre>
+<p><strong>Running</strong>:</p>
+<pre><code class="language-bash">mvn verify                                  # runs all tests + JaCoCo check
+mvn jacoco:report-aggregate                 # generate HTML report only
+# Report: jacoco-report/target/site/jacoco-aggregate/index.html
+</code></pre>
+<p><strong>Why 80% instruction coverage?</strong> Instruction coverage is more meaningful than line coverage — it measures every bytecode instruction, including implicit branching from ternary operators, null checks, etc. The <code>common</code> module and DTOs are typically excluded.</p>
+
+</main>
+</body>
+</html>

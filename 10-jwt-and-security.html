@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>JWT & Application Security — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>JWT &amp; Application Security — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses JWT signed by user-service (HS256 via jjwt 0.12.5), stored as a Redis session (<code>session:{jwt}</code>, TTL 1800s). The api-gateway validates sessions by looking up the JWT in Redis. Downstream services receive <code>X-User-Id</code>, <code>X-User-Email</code>, <code>X-User-Role</code> headers injected by the gateway. Spring Security filter chains secure each service.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is a JWT and what are its three parts? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+JWT (JSON Web Token) is an open standard (RFC 7519) for securely transmitting claims between parties as a compact, URL-safe string.</p>
+<p><strong>Structure</strong>: <code>header.payload.signature</code> (three Base64URL-encoded parts, separated by dots)</p>
+<p><strong>1. Header</strong>:</p>
+<pre><code class="language-json">{
+  &quot;alg&quot;: &quot;HS256&quot;,    // signing algorithm
+  &quot;typ&quot;: &quot;JWT&quot;       // token type
+}
+</code></pre>
+<p><strong>2. Payload</strong> (claims):</p>
+<pre><code class="language-json">{
+  &quot;sub&quot;: &quot;user-123-uuid&quot;,          // subject (user ID)
+  &quot;email&quot;: &quot;user@example.com&quot;,     // custom claim
+  &quot;role&quot;: &quot;USER&quot;,                  // custom claim
+  &quot;iat&quot;: 1700000000,               // issued at (Unix timestamp)
+  &quot;exp&quot;: 1700003600,               // expiration time (1 hour later)
+  &quot;jti&quot;: &quot;unique-token-id&quot;         // JWT ID (for revocation)
+}
+</code></pre>
+<p><strong>3. Signature</strong>:</p>
+<pre><code>HMACSHA256(
+  base64url(header) + &quot;.&quot; + base64url(payload),
+  secretKey
+)
+</code></pre>
+<p><strong>Verification</strong>: The receiver recalculates the signature and compares it to the token&#39;s signature. If they match, the payload is authentic and untampered.</p>
+<p><strong>Important</strong>: JWT payload is Base64URL-encoded, NOT encrypted. Anyone can decode it. Never put sensitive data (passwords, PII beyond necessary) in JWT.</p>
+<hr>
+<h2>Q2 — What is the difference between HS256, RS256, and ES256 JWT signing algorithms? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Type</th>
+<th>Key</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>HS256</code></td>
+<td>Symmetric HMAC</td>
+<td>Shared secret (same key signs and verifies)</td>
+<td>Monolith, microservices where all services share the secret</td>
+</tr>
+<tr>
+<td><code>RS256</code></td>
+<td>Asymmetric RSA</td>
+<td>Private key signs, public key verifies</td>
+<td>Different services verify without the signing key</td>
+</tr>
+<tr>
+<td><code>ES256</code></td>
+<td>Asymmetric ECDSA</td>
+<td>Private key signs, public key verifies</td>
+<td>Same as RS256 but smaller key size, faster</td>
+</tr>
+</tbody></table>
+<p><strong>HS256</strong> (this system):</p>
+<pre><code class="language-java">// user-service: sign with shared secret
+SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+String token = Jwts.builder().subject(userId).signWith(key, Jwts.SIG.HS256).compact();
+
+// api-gateway: verify with same shared secret
+Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+</code></pre>
+<p><strong>RS256</strong> (better for large systems):</p>
+<pre><code class="language-java">// user-service: sign with PRIVATE key (kept secret)
+token = Jwts.builder().signWith(rsaPrivateKey, Jwts.SIG.RS256).compact();
+
+// Any service: verify with PUBLIC key (shared openly — no secret needed)
+claims = Jwts.parser().verifyWith(rsaPublicKey).build().parseSignedClaims(token).getPayload();
+</code></pre>
+<p><strong>Security</strong>: HS256 requires all services to know the secret — if any service is compromised, the signing capability is exposed. RS256 means only user-service holds the private key; other services only need the public key for verification.</p>
+<hr>
+<h2>Q3 — What are the standard JWT claims and their meanings? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The JWT spec (RFC 7519) defines registered claims. Custom claims can be added freely.</p>
+<p><strong>Registered claims</strong> (optional but standard):</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>iss</code></td>
+<td>Issuer</td>
+<td>Who issued the token (<code>&quot;user-service&quot;</code>)</td>
+</tr>
+<tr>
+<td><code>sub</code></td>
+<td>Subject</td>
+<td>Token subject, typically user ID</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>Audience</td>
+<td>Intended recipient (<code>&quot;api-gateway&quot;</code>)</td>
+</tr>
+<tr>
+<td><code>exp</code></td>
+<td>Expiration Time</td>
+<td>Unix timestamp — token invalid after this</td>
+</tr>
+<tr>
+<td><code>nbf</code></td>
+<td>Not Before</td>
+<td>Unix timestamp — token invalid before this</td>
+</tr>
+<tr>
+<td><code>iat</code></td>
+<td>Issued At</td>
+<td>Unix timestamp of when token was issued</td>
+</tr>
+<tr>
+<td><code>jti</code></td>
+<td>JWT ID</td>
+<td>Unique token identifier (for revocation)</td>
+</tr>
+</tbody></table>
+<p><strong>jjwt 0.12.5 example</strong> (this system):</p>
+<pre><code class="language-java">String token = Jwts.builder()
+    .issuer(&quot;user-service&quot;)
+    .subject(user.getId().toString())
+    .claim(&quot;email&quot;, user.getEmail())
+    .claim(&quot;role&quot;, user.getRole().name())
+    .issuedAt(new Date())
+    .expiration(new Date(System.currentTimeMillis() + 3_600_000))  // 1 hour
+    .id(UUID.randomUUID().toString())  // jti — for revocation tracking
+    .signWith(secretKey, Jwts.SIG.HS256)
+    .compact();
+</code></pre>
+<hr>
+<h2>Q4 — How does this system&#39;s JWT session flow work end to end? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+This system uses a <strong>hybrid approach</strong>: JWT + Redis session store. Pure stateless JWT + Redis for revocation.</p>
+<p><strong>Login flow</strong>:</p>
+<pre><code>1. POST /auth/login → user-service
+2. user-service validates credentials (BCrypt compare)
+3. user-service creates JWT (sub=userId, email, role, exp=+30min)
+4. user-service stores session in Redis:
+     key:   &quot;session:{jwt_string}&quot;
+     value: {userId, email, role}
+     TTL:   1800s
+5. Returns JWT to client
+</code></pre>
+<p><strong>Request flow</strong>:</p>
+<pre><code>1. Client → GET /orders → api-gateway (port 8080)
+   Authorization: Bearer &lt;jwt&gt;
+
+2. api-gateway&#39;s AuthenticationFilter:
+   a. Extract JWT from Authorization header
+   b. Look up Redis: GET &quot;session:{jwt}&quot;
+   c. Redis HIT → extract userId, email, role
+   d. Set headers: X-User-Id, X-User-Email, X-User-Role
+   e. Forward request to order-service (port 8083)
+
+3. order-service:
+   a. No JWT validation needed
+   b. Read X-User-Id header from gateway
+   c. Process request
+
+4. Logout:
+   a. DELETE Redis key &quot;session:{jwt}&quot;
+   b. Token is immediately invalid (even if exp hasn&#39;t passed)
+</code></pre>
+<p><strong>Why Redis + JWT?</strong></p>
+<ul>
+<li>JWT alone: Cannot revoke before expiry.</li>
+<li>Redis session alone: Stateful, doesn&#39;t scale as easily.</li>
+<li>JWT + Redis: Redis acts as the source of truth for validity; JWT is just the lookup key.</li>
+</ul>
+<hr>
+<h2>Q5 — How do you handle JWT expiration and token refresh? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+When a JWT expires, the user must re-authenticate (or use a refresh token flow).</p>
+<p><strong>Access token + Refresh token pattern</strong>:</p>
+<pre><code class="language-java">// Login returns both tokens
+record LoginResponse(String accessToken, String refreshToken) {}
+
+// Access token: short-lived (15 min – 1 hour)
+String accessToken = Jwts.builder()
+    .subject(userId)
+    .expiration(new Date(System.currentTimeMillis() + 900_000))  // 15 min
+    .signWith(key, Jwts.SIG.HS256).compact();
+
+// Refresh token: long-lived (7 days), stored in DB/Redis
+String refreshToken = UUID.randomUUID().toString();  // opaque token
+redisTemplate.opsForValue().set(&quot;refresh:&quot; + refreshToken, userId, Duration.ofDays(7));
+</code></pre>
+<p><strong>Refresh endpoint</strong>:</p>
+<pre><code class="language-java">@PostMapping(&quot;/auth/refresh&quot;)
+public ResponseEntity&lt;LoginResponse&gt; refresh(@RequestBody RefreshRequest req) {
+    String userId = redisTemplate.opsForValue().get(&quot;refresh:&quot; + req.refreshToken());
+    if (userId == null) throw new UnauthorizedException(&quot;Refresh token expired or invalid&quot;);
+
+    String newAccess = generateAccessToken(userId);
+    String newRefresh = rotateRefreshToken(req.refreshToken(), userId);  // rotate for security
+
+    return ResponseEntity.ok(new LoginResponse(newAccess, newRefresh));
+}
+</code></pre>
+<p><strong>Token rotation</strong>: On each refresh, invalidate the old refresh token and issue a new one. This prevents refresh token theft reuse.</p>
+<hr>
+<h2>Q6 — How does Redis enable JWT revocation? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Pure stateless JWTs cannot be revoked before expiry. Redis solves this by making the token&#39;s validity dependent on a Redis lookup.</p>
+<p><strong>This system&#39;s approach</strong> (allowlist pattern):</p>
+<pre><code class="language-java">// Validate token in api-gateway
+public Mono&lt;SessionData&gt; validateToken(String jwt) {
+    String key = &quot;session:&quot; + jwt;
+    return redisTemplate.opsForHash()
+        .entries(key)
+        .collectMap(entry -&gt; entry.getKey().toString(), entry -&gt; entry.getValue().toString())
+        .flatMap(sessionData -&gt; {
+            if (sessionData.isEmpty()) {
+                return Mono.error(new UnauthorizedException(&quot;Session not found or expired&quot;));
+            }
+            return Mono.just(new SessionData(sessionData));
+        });
+}
+
+// Logout — immediate revocation
+public void logout(String jwt) {
+    redisTemplate.delete(&quot;session:&quot; + jwt);  // token is immediately invalid
+}
+</code></pre>
+<p><strong>Alternative: blocklist pattern</strong> (for stateless systems):</p>
+<pre><code class="language-java">// Only store revoked tokens (much smaller set)
+public void revokeToken(String jti) {
+    long remainingTTL = getRemainingTTL(jwt);  // time until natural expiry
+    redisTemplate.opsForValue().set(&quot;revoked:&quot; + jti, &quot;1&quot;, Duration.ofSeconds(remainingTTL));
+}
+
+// Validate
+public boolean isRevoked(String jti) {
+    return Boolean.TRUE.equals(redisTemplate.hasKey(&quot;revoked:&quot; + jti));
+}
+</code></pre>
+<p><strong>Trade-offs</strong>:</p>
+<ul>
+<li>Allowlist (this system): Every request hits Redis. Tokens are revoked immediately on logout or TTL expiry.</li>
+<li>Blocklist: Only revoked tokens in Redis. Smaller Redis dataset but can&#39;t invalidate tokens on server restart.</li>
+</ul>
+<hr>
+<h2>Q7 — What is OWASP Top 10 and which vulnerabilities are most relevant to this system? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+OWASP Top 10 is the most widely referenced list of critical web application security risks.</p>
+<p><strong>Most relevant to this system</strong>:</p>
+<p><strong>A01: Broken Access Control</strong></p>
+<pre><code class="language-java">// VULNERABLE: user can access other users&#39; orders
+@GetMapping(&quot;/orders/{id}&quot;)
+public Order getOrder(@PathVariable UUID id) {
+    return orderRepository.findById(id).orElseThrow();  // no ownership check!
+}
+
+// FIXED: verify ownership
+@GetMapping(&quot;/orders/{id}&quot;)
+public Order getOrder(@PathVariable UUID id,
+                      @RequestHeader(&quot;X-User-Id&quot;) UUID requestUserId) {
+    Order order = orderRepository.findById(id).orElseThrow();
+    if (!order.getCustomerId().equals(requestUserId)) throw new ForbiddenException();
+    return order;
+}
+</code></pre>
+<p><strong>A02: Cryptographic Failures</strong></p>
+<ul>
+<li>JWT secret must be at least 256 bits for HS256.</li>
+<li>Passwords stored with BCrypt (never MD5/SHA-1).</li>
+<li>HTTPS in production (TLS for all traffic).</li>
+</ul>
+<p><strong>A03: Injection</strong></p>
+<ul>
+<li>JPA parameterized queries prevent SQL injection (see Q12).</li>
+</ul>
+<p><strong>A07: Identification and Authentication Failures</strong></p>
+<ul>
+<li>Short-lived tokens, Redis session revocation.</li>
+<li>Rate limiting on <code>/auth/login</code> to prevent brute force.</li>
+</ul>
+<p><strong>A09: Security Logging and Monitoring Failures</strong></p>
+<ul>
+<li>Log authentication failures (failed logins, invalid tokens).</li>
+<li>Alert on anomalous patterns (many 401s from one IP).</li>
+</ul>
+<hr>
+<h2>Q8 — What is Spring Security&#39;s filter chain architecture? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Spring Security is implemented as a chain of <code>Filter</code> implementations. Each request passes through all filters in order.</p>
+<p><strong>Default filter order</strong> (simplified):</p>
+<pre><code>Request → DisableEncodeUrlFilter
+        → SecurityContextPersistenceFilter
+        → LogoutFilter
+        → UsernamePasswordAuthenticationFilter (if form login)
+        → BasicAuthenticationFilter (if basic auth)
+        → BearerTokenAuthenticationFilter (if OAuth2/JWT)
+        → ExceptionTranslationFilter
+        → FilterSecurityInterceptor (authorization)
+        → Controller
+</code></pre>
+<p><strong>Custom filter for JWT validation</strong> (this system&#39;s api-gateway):</p>
+<pre><code class="language-java">@Component
+@Order(1)
+public class JwtAuthenticationFilter implements WebFilter {
+
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, WebFilterChain chain) {
+        String path = exchange.getRequest().getPath().value();
+
+        // Skip auth for public endpoints
+        if (path.startsWith(&quot;/auth/&quot;)) return chain.filter(exchange);
+
+        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {
+            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+            return exchange.getResponse().setComplete();
+        }
+
+        String jwt = authHeader.substring(7);
+        return sessionService.validateToken(jwt)
+            .flatMap(session -&gt; {
+                ServerHttpRequest mutated = exchange.getRequest().mutate()
+                    .header(&quot;X-User-Id&quot;, session.userId())
+                    .header(&quot;X-User-Email&quot;, session.email())
+                    .header(&quot;X-User-Role&quot;, session.role())
+                    .build();
+                return chain.filter(exchange.mutate().request(mutated).build());
+            })
+            .onErrorResume(e -&gt; {
+                exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                return exchange.getResponse().setComplete();
+            });
+    }
+}
+</code></pre>
+<hr>
+<h2>Q9 — What is CSRF and why is it disabled for REST APIs? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+CSRF (Cross-Site Request Forgery) is an attack where a malicious website tricks a logged-in user&#39;s browser into making unauthorized requests to another site.</p>
+<p><strong>How CSRF works</strong>:</p>
+<ol>
+<li>User logs in to <code>bank.com</code> — browser stores session cookie.</li>
+<li>User visits <code>evil.com</code> which has a hidden form: <code>&lt;form action=&quot;bank.com/transfer&quot; method=&quot;POST&quot;&gt;</code>.</li>
+<li>Browser automatically sends the bank&#39;s session cookie → unauthorized transfer executes.</li>
+</ol>
+<p><strong>Why CSRF protection is needed for session-cookie auth</strong>: The browser automatically sends cookies with cross-origin requests.</p>
+<p><strong>Why CSRF is NOT needed for JWT/header auth</strong> (this system):</p>
+<pre><code class="language-java">@Configuration
+public class SecurityConfig {
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        return http
+            .csrf(csrf -&gt; csrf.disable())  // Safe for JWT — JWT is in Authorization header
+            // Cookies are NOT used → cross-origin requests can&#39;t include the JWT
+            // Evil page cannot read or forge the Authorization header
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(STATELESS))
+            .build();
+    }
+}
+</code></pre>
+<p><strong>When to keep CSRF enabled</strong>: Traditional web apps using session cookies and form submission.</p>
+<hr>
+<h2>Q10 — What is CORS and what are the security implications? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+CORS (Cross-Origin Resource Sharing) is a browser mechanism that restricts cross-origin HTTP requests. Browsers block responses from a different origin unless the server explicitly allows it via CORS headers.</p>
+<p><strong>CORS headers</strong>:</p>
+<pre><code>Access-Control-Allow-Origin: https://frontend.example.com  (not wildcard for auth!)
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
+Access-Control-Allow-Headers: Authorization, Content-Type, X-Requested-With
+Access-Control-Max-Age: 3600
+</code></pre>
+<p><strong>Spring Cloud Gateway CORS configuration</strong> (this system):</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          &#39;[/**]&#39;:
+            allowedOrigins:
+              - &quot;https://frontend.example.com&quot;  # explicit origin, NOT *
+            allowedMethods: [&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;]
+            allowedHeaders: [&quot;Authorization&quot;, &quot;Content-Type&quot;]
+            allowCredentials: true
+            maxAge: 3600
+</code></pre>
+<p><strong>Security pitfall</strong>: <code>allowedOrigins: &quot;*&quot;</code> with <code>allowCredentials: true</code> is invalid (browsers block it). Never use <code>*</code> when sending cookies or Authorization headers.</p>
+<p><strong>Preflight</strong>: Browser sends an <code>OPTIONS</code> request before the actual request to check CORS permissions. The server must respond with appropriate headers for the actual request to proceed.</p>
+<hr>
+<h2>Q11 — How does BCrypt work and why is it preferred for password storage? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+BCrypt is a password hashing function designed to be slow (adaptive cost), making brute-force attacks computationally expensive.</p>
+<p><strong>Properties</strong>:</p>
+<ul>
+<li><strong>Adaptive cost factor</strong> (<code>strength</code>): Each increment doubles computation time. Cost 12 = 2^12 = 4096 rounds.</li>
+<li><strong>Built-in salt</strong>: BCrypt generates a random salt and embeds it in the hash. No need to store salt separately.</li>
+<li><strong>One-way</strong>: Cannot reverse the hash to get the password.</li>
+</ul>
+<p><strong>Spring Security BCrypt</strong>:</p>
+<pre><code class="language-java">@Bean
+public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder(12);  // strength 12 — ~200ms per hash (good balance)
+}
+
+// Registration
+String hashedPassword = passwordEncoder.encode(rawPassword);
+// Store hashedPassword in DB
+
+// Login
+boolean valid = passwordEncoder.matches(rawPassword, storedHashedPassword);
+</code></pre>
+<p><strong>BCrypt hash format</strong>:</p>
+<pre><code>$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW
+ ^  ^  ^
+ |  |  |__ 22-char salt + 31-char hash
+ |  |_____ cost factor (12)
+ |________ BCrypt version (2a)
+</code></pre>
+<p><strong>Why NOT MD5/SHA</strong>: Fast (millions per second with GPU), no salt by default, susceptible to rainbow table attacks.</p>
+<hr>
+<h2>Q12 — How does JPA prevent SQL injection? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+SQL injection occurs when user input is embedded directly into SQL strings, allowing attackers to alter the query structure.</p>
+<p><strong>Vulnerable (string concatenation)</strong>:</p>
+<pre><code class="language-java">// NEVER do this
+String sql = &quot;SELECT * FROM users WHERE email = &#39;&quot; + userInput + &quot;&#39;&quot;;
+// Input: &#39; OR &#39;1&#39;=&#39;1 → returns all users!
+// Input: &#39;; DROP TABLE users; -- → destroys the table!
+</code></pre>
+<p><strong>JPA/Hibernate uses parameterized queries</strong> automatically:</p>
+<pre><code class="language-java">// Spring Data JPA method names → parameterized query internally
+Optional&lt;User&gt; findByEmail(String email);
+// Generates: SELECT * FROM users WHERE email = ? (? is bound safely)
+
+// JPQL with named parameters
+@Query(&quot;SELECT u FROM User u WHERE u.email = :email AND u.status = :status&quot;)
+Optional&lt;User&gt; findActiveUser(@Param(&quot;email&quot;) String email, @Param(&quot;status&quot;) UserStatus status);
+// ? binding prevents injection
+</code></pre>
+<p><strong>Native queries</strong> (still safe with <code>?</code> binding):</p>
+<pre><code class="language-java">@Query(value = &quot;SELECT * FROM users WHERE email = :email&quot;, nativeQuery = true)
+Optional&lt;User&gt; findByEmailNative(@Param(&quot;email&quot;) String email);
+// Still uses parameterized binding — SAFE
+</code></pre>
+<p><strong>Remaining risk</strong>: Never concatenate parameters into native queries:</p>
+<pre><code class="language-java">// DANGEROUS even in Spring Data JPA
+@Query(value = &quot;SELECT * FROM users ORDER BY &quot; + sortField, nativeQuery = true)  // BAD!
+// Fix: whitelist allowed sort columns, never pass raw user input as column name
+</code></pre>
+<hr>
+<h2>Q13 — What are secure HTTP headers and how do you add them in Spring Boot? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Secure HTTP response headers protect against various browser-based attacks.</p>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Purpose</th>
+<th>Example Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Strict-Transport-Security</code> (HSTS)</td>
+<td>Force HTTPS</td>
+<td><code>max-age=31536000; includeSubDomains</code></td>
+</tr>
+<tr>
+<td><code>X-Content-Type-Options</code></td>
+<td>Prevent MIME sniffing</td>
+<td><code>nosniff</code></td>
+</tr>
+<tr>
+<td><code>X-Frame-Options</code></td>
+<td>Prevent clickjacking (iframe embedding)</td>
+<td><code>DENY</code> or <code>SAMEORIGIN</code></td>
+</tr>
+<tr>
+<td><code>Content-Security-Policy</code> (CSP)</td>
+<td>Restrict script/resource sources</td>
+<td><code>default-src &#39;self&#39;</code></td>
+</tr>
+<tr>
+<td><code>Referrer-Policy</code></td>
+<td>Control referer header</td>
+<td><code>strict-origin-when-cross-origin</code></td>
+</tr>
+<tr>
+<td><code>Permissions-Policy</code></td>
+<td>Disable browser features</td>
+<td><code>geolocation=(), camera=()</code></td>
+</tr>
+</tbody></table>
+<p><strong>Spring Security adds many by default</strong>. Customize in <code>SecurityFilterChain</code>:</p>
+<pre><code class="language-java">http.headers(headers -&gt; headers
+    .frameOptions(frame -&gt; frame.deny())
+    .contentSecurityPolicy(csp -&gt; csp
+        .policyDirectives(&quot;default-src &#39;self&#39;; script-src &#39;self&#39;; frame-ancestors &#39;none&#39;&quot;))
+    .httpStrictTransportSecurity(hsts -&gt; hsts
+        .maxAgeInSeconds(31536000)
+        .includeSubDomains(true))
+);
+</code></pre>
+<p><strong>REST API headers</strong> (Spring Security defaults): <code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>, and <code>Cache-Control: no-cache, no-store</code> are applied automatically.</p>
+<hr>
+<h2>Q14 — What is rate limiting as a security control and how is it implemented? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Rate limiting prevents brute force attacks, credential stuffing, and DoS/DDoS by restricting the number of requests per user/IP per time window.</p>
+<p><strong>Security use cases</strong>:</p>
+<ul>
+<li><strong>Login endpoint</strong>: Max 5 attempts per minute per IP → prevents brute-forcing passwords.</li>
+<li><strong>Password reset</strong>: Max 3 resets per hour per email → prevents account enumeration.</li>
+<li><strong>API endpoints</strong>: Max N requests per second per user → prevents scraping and DoS.</li>
+</ul>
+<p><strong>This system&#39;s rate limiting</strong> (api-gateway, token bucket):</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      routes:
+        - id: user-service
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10   # 10 requests/second
+                redis-rate-limiter.burstCapacity: 20   # burst up to 20
+                key-resolver: &quot;#{@userKeyResolver}&quot;    # rate limit per user
+</code></pre>
+<pre><code class="language-java">@Bean
+KeyResolver userKeyResolver() {
+    return exchange -&gt; Mono.justOrEmpty(
+        exchange.getRequest().getHeaders().getFirst(&quot;X-User-Id&quot;)
+    ).defaultIfEmpty(&quot;anonymous&quot;);
+}
+</code></pre>
+<p><strong>Response headers</strong>:</p>
+<pre><code>X-RateLimit-Remaining: 5
+X-RateLimit-Replenish-Rate: 10
+HTTP/1.1 429 Too Many Requests
+Retry-After: 1
+</code></pre>
+<hr>
+<h2>Q15 — What is IDOR (Insecure Direct Object Reference) and how do you prevent it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+IDOR (A01: Broken Access Control) occurs when an application exposes internal object IDs that an attacker can manipulate to access resources belonging to other users.</p>
+<p><strong>Vulnerable example</strong>:</p>
+<pre><code class="language-java">// IDOR: GET /orders/123 — user A can access user B&#39;s order by guessing the ID
+@GetMapping(&quot;/orders/{orderId}&quot;)
+public Order getOrder(@PathVariable UUID orderId) {
+    return orderRepository.findById(orderId).orElseThrow();  // no ownership check!
+}
+</code></pre>
+<p><strong>Fixed example</strong>:</p>
+<pre><code class="language-java">@GetMapping(&quot;/orders/{orderId}&quot;)
+public Order getOrder(@PathVariable UUID orderId,
+                      @RequestHeader(&quot;X-User-Id&quot;) String userId) {
+    Order order = orderRepository.findById(orderId)
+        .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Order not found&quot;));
+
+    // Verify ownership — user can only see their own orders
+    if (!order.getCustomerId().toString().equals(userId)) {
+        throw new ForbiddenException(&quot;Access denied&quot;);  // or return 404 to avoid leaking existence
+    }
+
+    return order;
+}
+</code></pre>
+<p><strong>UUID vs sequential IDs</strong>: UUIDs are harder to enumerate (not sequential), but are NOT a security control — never rely on ID unpredictability as a security measure. Always check ownership.</p>
+<p><strong>Spring Security <code>@PreAuthorize</code></strong> (role + ownership):</p>
+<pre><code class="language-java">@PreAuthorize(&quot;@orderSecurityService.isOwner(#orderId, authentication.principal)&quot;)
+@GetMapping(&quot;/orders/{orderId}&quot;)
+public Order getOrder(@PathVariable UUID orderId) { ... }
+</code></pre>
+<hr>
+<h2>Q16 — What is the principle of least privilege and how is it applied in this system? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Principle of least privilege: grant only the minimum permissions required to perform a task. Reduce attack surface by not granting unnecessary access.</p>
+<p><strong>Applied at different layers</strong>:</p>
+<p><strong>Database level</strong>:</p>
+<pre><code class="language-sql">-- Each service has its own DB user with limited permissions
+CREATE USER order_service_user WITH PASSWORD &#39;...&#39;;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO order_service_user;
+-- NOT: GRANT ALL PRIVILEGES / SUPERUSER
+-- NOT: shared DB user across all services
+</code></pre>
+<p><strong>Kafka level</strong>:</p>
+<pre><code>order-service: WRITE to order.created, READ from payment.processed
+payment-service: READ from order.created, WRITE to payment.processed
+-- Not all services can write to all topics
+</code></pre>
+<p><strong>Application level (Spring Security)</strong>:</p>
+<pre><code class="language-java">http.authorizeHttpRequests(auth -&gt; auth
+    .requestMatchers(HttpMethod.GET, &quot;/api/v1/products/**&quot;).permitAll()  // public
+    .requestMatchers(HttpMethod.POST, &quot;/api/v1/orders/**&quot;).hasRole(&quot;USER&quot;)
+    .requestMatchers(HttpMethod.DELETE, &quot;/api/v1/orders/**&quot;).hasRole(&quot;ADMIN&quot;)
+    .anyRequest().authenticated()
+);
+</code></pre>
+<p><strong>Container level</strong>: Containers run as non-root users. Read-only filesystem where possible.</p>
+<hr>
+<h2>Q17 — How do you implement audit logging for security events? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Audit logging records security-relevant events for forensic investigation, compliance, and anomaly detection.</p>
+<p><strong>Security events to log</strong>:</p>
+<ul>
+<li>Successful login / logout.</li>
+<li>Failed login attempts (with IP, user agent).</li>
+<li>Password changes.</li>
+<li>JWT validation failures (invalid token, expired, not found in Redis).</li>
+<li>Authorization failures (403).</li>
+<li>Sensitive data access (payment details, PII).</li>
+<li>Administrative actions.</li>
+</ul>
+<p><strong>Implementation</strong> (Spring AOP + SLF4J):</p>
+<pre><code class="language-java">@Aspect
+@Component
+public class SecurityAuditAspect {
+
+    private static final Logger auditLog = LoggerFactory.getLogger(&quot;AUDIT&quot;);
+
+    @Around(&quot;@annotation(audited)&quot;)
+    public Object auditMethod(ProceedingJoinPoint pjp, Audited audited) throws Throwable {
+        String userId = SecurityContextHolder.getContext().getAuthentication() != null
+            ? SecurityContextHolder.getContext().getAuthentication().getName()
+            : &quot;anonymous&quot;;
+
+        try {
+            Object result = pjp.proceed();
+            auditLog.info(&quot;action={} user={} status=SUCCESS&quot;, audited.action(), userId);
+            return result;
+        } catch (Exception e) {
+            auditLog.warn(&quot;action={} user={} status=FAILURE reason={}&quot;, audited.action(), userId, e.getMessage());
+            throw e;
+        }
+    }
+}
+
+// Usage
+@Audited(action = &quot;ORDER_CREATE&quot;)
+public Order createOrder(CreateOrderRequest request) { ... }
+</code></pre>
+<p><strong>Structured audit log entry</strong> (JSON):</p>
+<pre><code class="language-json">{
+  &quot;timestamp&quot;: &quot;2026-01-15T10:30:00Z&quot;,
+  &quot;level&quot;: &quot;INFO&quot;,
+  &quot;logger&quot;: &quot;AUDIT&quot;,
+  &quot;action&quot;: &quot;LOGIN_FAILED&quot;,
+  &quot;userId&quot;: null,
+  &quot;email&quot;: &quot;user@test.com&quot;,
+  &quot;ipAddress&quot;: &quot;192.168.1.100&quot;,
+  &quot;userAgent&quot;: &quot;Mozilla/5.0...&quot;,
+  &quot;reason&quot;: &quot;Invalid password&quot;,
+  &quot;traceId&quot;: &quot;abc123&quot;
+}
+</code></pre>
+<hr>
+<h2>Q18 — What is information disclosure in error messages and how do you prevent it? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Information disclosure (OWASP A05) occurs when error messages reveal sensitive implementation details (stack traces, DB schema, internal IPs) that help attackers.</p>
+<p><strong>Vulnerable</strong> (Spring Boot default without configuration):</p>
+<pre><code class="language-json">{
+  &quot;timestamp&quot;: &quot;2026-01-15T10:30:00.000+00:00&quot;,
+  &quot;status&quot;: 500,
+  &quot;error&quot;: &quot;Internal Server Error&quot;,
+  &quot;trace&quot;: &quot;org.postgresql.util.PSQLException: ERROR: column \&quot;emaill\&quot; of relation \&quot;users\&quot; does not exist\n\tat org.postgresql.jdbc.PgPreparedStatement...&quot;,
+  &quot;path&quot;: &quot;/api/v1/users&quot;
+}
+</code></pre>
+<p>This exposes: table name <code>users</code>, column name <code>emaill</code>, PostgreSQL version, internal class names.</p>
+<p><strong>Secure error handling</strong>:</p>
+<pre><code class="language-java">@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleUnexpected(Exception ex, HttpServletRequest req) {
+        // Log full details internally
+        log.error(&quot;Unexpected error on {} {}&quot;, req.getMethod(), req.getRequestURI(), ex);
+
+        // Return generic message to client
+        return ResponseEntity.status(500)
+            .body(new ErrorResponse(&quot;INTERNAL_ERROR&quot;, &quot;An unexpected error occurred&quot;));
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(404)
+            .body(new ErrorResponse(&quot;NOT_FOUND&quot;, ex.getMessage()));
+    }
+}
+</code></pre>
+<p><strong>Spring Boot configuration</strong> (disable full error details):</p>
+<pre><code class="language-yaml">server:
+  error:
+    include-stacktrace: never
+    include-message: never   # Spring Boot 2.3+ hides messages by default
+    include-binding-errors: never
+</code></pre>
+<hr>
+<h2>Q19 — How do you securely manage JWT secrets and rotate them? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+JWT signing secrets are critical — anyone with the secret can forge valid tokens.</p>
+<p><strong>Secret requirements</strong>:</p>
+<ul>
+<li>HS256: At least 256 bits (32 bytes) of random entropy.</li>
+<li>Generated with a CSPRNG (Cryptographically Secure Pseudo-Random Number Generator).</li>
+<li>Never hardcoded in source code or committed to git.</li>
+</ul>
+<p><strong>Generating a secure secret</strong>:</p>
+<pre><code class="language-bash"># Generate 512-bit (64-byte) random secret
+openssl rand -base64 64
+# Or with Java
+SecureRandom.getInstanceStrong().nextBytes(new byte[64])
+</code></pre>
+<p><strong>Configuration</strong> (environment variable, not in application.yml):</p>
+<pre><code class="language-yaml"># application.yml
+jwt:
+  secret: ${JWT_SECRET}  # injected from environment / secrets manager
+  expiration: 3600       # seconds
+
+# application-test.yml (test-only secret)
+jwt:
+  secret: test-secret-key-minimum-256-bits-long-for-hmac-sha256
+</code></pre>
+<p><strong>Secret rotation strategy</strong>:</p>
+<ol>
+<li>Generate new secret.</li>
+<li>Deploy all services with BOTH old and new secrets (accept either).</li>
+<li>Issue all new tokens with new secret.</li>
+<li>Wait for old tokens to expire naturally (TTL = 1800s in this system).</li>
+<li>Remove old secret from configuration.</li>
+</ol>
+<p><strong>For zero-downtime rotation</strong>: Use RS256 — publish new public key in a JWKS endpoint. Services update the JWKS periodically. Rotate the private key without downtime.</p>
+<hr>
+<h2>Q20 — What is the difference between authentication and authorization? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Authentication (AuthN)</th>
+<th>Authorization (AuthZ)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Question</td>
+<td>&quot;Who are you?&quot;</td>
+<td>&quot;What are you allowed to do?&quot;</td>
+</tr>
+<tr>
+<td>Mechanism</td>
+<td>JWT verification, session lookup</td>
+<td>Role checks, permission checks</td>
+</tr>
+<tr>
+<td>When</td>
+<td>First, before authorization</td>
+<td>After authentication</td>
+</tr>
+<tr>
+<td>This system</td>
+<td>Redis session lookup in api-gateway</td>
+<td><code>X-User-Role</code> header checked by downstream services</td>
+</tr>
+</tbody></table>
+<p><strong>This system&#39;s flow</strong>:</p>
+<pre><code>Authentication: api-gateway checks Redis → &quot;this JWT belongs to userId=123, role=USER&quot; ✓
+Authorization:  order-service checks &quot;is role USER allowed to create orders?&quot; ✓
+                order-service checks &quot;does userId=123 own orderId=456?&quot; ✓
+</code></pre>
+<p><strong>Spring Security</strong>:</p>
+<pre><code class="language-java">// Authentication — verify who you are
+http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+
+// Authorization — verify what you can do
+http.authorizeHttpRequests(auth -&gt; auth
+    .requestMatchers(POST, &quot;/orders&quot;).hasRole(&quot;USER&quot;)         // authenticated users can order
+    .requestMatchers(DELETE, &quot;/orders/**&quot;).hasRole(&quot;ADMIN&quot;)   // only admins can delete
+    .requestMatchers(GET, &quot;/actuator/**&quot;).hasRole(&quot;ADMIN&quot;)    // actuator for admins only
+);
+</code></pre>
+<hr>
+<h2>Q21 — How do you prevent brute force attacks on the login endpoint? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Brute force attacks try many password combinations. Without protection, an attacker can eventually find the correct password.</p>
+<p><strong>Defense-in-depth approach</strong>:</p>
+<p><strong>1. Rate limiting</strong> (this system — token bucket):</p>
+<pre><code class="language-yaml"># In api-gateway, stricter limits for auth endpoints
+- id: login-route
+  uri: lb://user-service
+  predicates:
+    - Path=/auth/login
+  filters:
+    - name: RequestRateLimiter
+      args:
+        redis-rate-limiter.replenishRate: 5    # 5 attempts per second
+        redis-rate-limiter.burstCapacity: 5    # no burst for login
+        key-resolver: &quot;#{@ipKeyResolver}&quot;      # rate limit per IP
+</code></pre>
+<p><strong>2. Account lockout</strong> (after N failures):</p>
+<pre><code class="language-java">@Transactional
+public User attemptLogin(String email, String password) {
+    User user = userRepo.findByEmail(email).orElseThrow(() -&gt; new UnauthorizedException(&quot;Invalid credentials&quot;));
+
+    if (user.getFailedAttempts() &gt;= 5 &amp;&amp; user.getLockoutUntil().isAfter(Instant.now())) {
+        throw new AccountLockedException(&quot;Account locked. Try again after &quot; + user.getLockoutUntil());
+    }
+
+    if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+        user.incrementFailedAttempts();
+        if (user.getFailedAttempts() &gt;= 5) user.lockFor(Duration.ofMinutes(15));
+        userRepo.save(user);
+        throw new UnauthorizedException(&quot;Invalid credentials&quot;);  // same message as &quot;user not found&quot;
+    }
+
+    user.resetFailedAttempts();
+    return user;
+}
+</code></pre>
+<p><strong>3. Constant-time responses</strong>: Always check the password hash even if user not found (prevents timing attacks):</p>
+<pre><code class="language-java">if (user == null) {
+    passwordEncoder.matches(password, &quot;$2a$12$dummy_hash_to_prevent_timing_attack&quot;);
+    throw new UnauthorizedException(&quot;Invalid credentials&quot;);
+}
+</code></pre>
+<hr>
+<h2>Q22 — What is the jjwt 0.12.x API and how does it differ from older versions? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+jjwt 0.12.x introduced a new, fluent builder API and deprecated older methods.</p>
+<p><strong>Old API (0.11.x)</strong>:</p>
+<pre><code class="language-java">// DEPRECATED
+String token = Jwts.builder()
+    .setSubject(userId)
+    .setExpiration(expiry)
+    .signWith(SignatureAlgorithm.HS256, secretBytes)
+    .compact();
+
+Jws&lt;Claims&gt; jws = Jwts.parserBuilder()
+    .setSigningKey(secretBytes)
+    .build()
+    .parseClaimsJws(token);
+</code></pre>
+<p><strong>New API (0.12.x)</strong> (this system):</p>
+<pre><code class="language-java">// Build token
+SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+
+String token = Jwts.builder()
+    .subject(userId)                  // was .setSubject()
+    .issuedAt(new Date())             // was .setIssuedAt()
+    .expiration(expiry)               // was .setExpiration()
+    .claim(&quot;role&quot;, role)
+    .signWith(key, Jwts.SIG.HS256)   // was SignatureAlgorithm.HS256
+    .compact();
+
+// Parse and verify token
+Claims claims = Jwts.parser()         // was .parserBuilder()
+    .verifyWith(key)                  // was .setSigningKey()
+    .build()
+    .parseSignedClaims(token)         // was .parseClaimsJws()
+    .getPayload();                    // was .getBody()
+
+String userId = claims.getSubject();
+String role = claims.get(&quot;role&quot;, String.class);
+</code></pre>
+<p><strong>Key changes</strong>: All <code>set*</code> methods → fluent names; <code>Jwts.SIG</code> for algorithm constants; <code>parseSignedClaims</code> instead of <code>parseClaimsJws</code>.</p>
+<hr>
+<h2>Q23 — How do you store tokens securely on the client side? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Token storage on the client affects security against XSS (Cross-Site Scripting) and CSRF attacks.</p>
+<p><strong>Storage options</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Storage</th>
+<th>XSS risk</th>
+<th>CSRF risk</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>localStorage</code></td>
+<td>High (JS can read)</td>
+<td>None (not sent automatically)</td>
+<td>Avoid for sensitive tokens</td>
+</tr>
+<tr>
+<td><code>sessionStorage</code></td>
+<td>High (JS can read)</td>
+<td>None</td>
+<td>Slightly better (cleared on tab close)</td>
+</tr>
+<tr>
+<td><code>httpOnly Cookie</code></td>
+<td>None (JS cannot read)</td>
+<td>Requires CSRF protection</td>
+<td>Best for web apps</td>
+</tr>
+<tr>
+<td>In-memory (JS variable)</td>
+<td>Medium (page reload = logged out)</td>
+<td>None</td>
+<td>Good for SPAs</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong> (API-first design — no web UI):</p>
+<ul>
+<li>Mobile apps: Store in secure keychain/keystore (OS-level secure storage).</li>
+<li>SPAs: Use <code>httpOnly</code> cookies or in-memory with token refresh.</li>
+<li>API clients: Authorization header with in-memory token.</li>
+</ul>
+<p><strong>Best practices for web SPAs</strong>:</p>
+<pre><code>Access token:  In-memory JavaScript variable (lost on page refresh)
+Refresh token: httpOnly cookie (not accessible to JS, CSRF-protected)
+
+On page load:  Use refresh token (from httpOnly cookie) to get new access token
+</code></pre>
+<p><strong>What NOT to do</strong>:</p>
+<ul>
+<li><code>localStorage.setItem(&#39;jwt&#39;, token)</code> — accessible to any XSS payload on the page.</li>
+</ul>
+<hr>
+<h2>Q24 — What is a security context in Spring Security and how is it propagated? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>SecurityContext</code> holds the current user&#39;s <code>Authentication</code> object. Spring Security stores it in <code>SecurityContextHolder</code> (thread-local by default).</p>
+<pre><code class="language-java">// Get current user from SecurityContext
+Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+String userId = auth.getName();                          // &quot;sub&quot; claim
+Collection&lt;?&gt; roles = auth.getAuthorities();             // [&quot;ROLE_USER&quot;]
+</code></pre>
+<p><strong>This system&#39;s pattern</strong> (downstream services — no JWT, uses injected headers):</p>
+<pre><code class="language-java">// SecurityConfig in order-service — trusts X-User-Id from gateway
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http
+            .addFilterBefore(new TrustedHeaderAuthFilter(), UsernamePasswordAuthenticationFilter.class)
+            .csrf(csrf -&gt; csrf.disable())
+            .build();
+    }
+}
+
+// Extract user from trusted gateway headers
+public class TrustedHeaderAuthFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) {
+        String userId = req.getHeader(&quot;X-User-Id&quot;);
+        String role = req.getHeader(&quot;X-User-Role&quot;);
+
+        if (userId != null) {
+            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                userId, null, List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + role)));
+            SecurityContextHolder.getContext().setAuthentication(auth);
+        }
+
+        chain.doFilter(req, res);
+        SecurityContextHolder.clearContext();  // always clear after request
+    }
+}
+</code></pre>
+<hr>
+<h2>Q25 — How do you secure microservice-to-microservice communication? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Downstream services trust headers injected by the api-gateway. But what prevents a malicious actor from calling order-service directly with forged <code>X-User-Id</code> headers?</p>
+<p><strong>Defense strategies</strong>:</p>
+<p><strong>1. Network-level restriction</strong>: Downstream services are NOT exposed to the public internet — only reachable within the Docker/Kubernetes network. Only api-gateway is exposed.</p>
+<pre><code class="language-yaml">services:
+  order-service:
+    # No ports: directive — not accessible from outside Docker network
+    expose:
+      - &quot;8083&quot;    # accessible only within ecommerce-network
+
+  api-gateway:
+    ports:
+      - &quot;8080:8080&quot;  # only the gateway is public
+</code></pre>
+<p><strong>2. mTLS (Mutual TLS)</strong>: Both client and server authenticate with certificates. Only api-gateway has the cert to call downstream services.</p>
+<p><strong>3. Internal API keys</strong>: Downstream services require a shared secret header from gateway:</p>
+<pre><code class="language-java">// Gateway injects internal key
+headers.add(&quot;X-Internal-Api-Key&quot;, internalApiKey);
+
+// Order-service validates it
+if (!internalApiKey.equals(request.getHeader(&quot;X-Internal-Api-Key&quot;))) {
+    response.sendError(403, &quot;Forbidden&quot;);
+}
+</code></pre>
+<p><strong>4. Service mesh</strong> (Istio, Linkerd): Automatic mTLS between all services, no code changes needed.</p>
+<hr>
+<h2>Q26 — What is token-based authentication vs session-based authentication? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Session-based</th>
+<th>Token-based (JWT)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>State</td>
+<td>Server-side session store</td>
+<td>Stateless (token carries data)</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>Sticky sessions or shared session store</td>
+<td>Horizontal scaling without shared store</td>
+</tr>
+<tr>
+<td>Revocation</td>
+<td>Delete session → immediate revocation</td>
+<td>Need blocklist or Redis (see Q6)</td>
+</tr>
+<tr>
+<td>Storage (client)</td>
+<td>Session cookie (httpOnly)</td>
+<td>localStorage, sessionStorage, or header</td>
+</tr>
+<tr>
+<td>Bandwidth</td>
+<td>Small (session ID)</td>
+<td>Larger (token contains claims)</td>
+</tr>
+<tr>
+<td>CSRF</td>
+<td>Cookie-based → needs CSRF protection</td>
+<td>Header-based → CSRF not needed</td>
+</tr>
+</tbody></table>
+<p><strong>This system</strong>: Hybrid — uses JWT as a session key in Redis. Combines:</p>
+<ul>
+<li>Token-based: JWT signed, carries user claims.</li>
+<li>Session-based: Redis stores session state, enables instant revocation.</li>
+</ul>
+<p><strong>Pure stateless JWT</strong> (without Redis):</p>
+<ul>
+<li>Pro: No Redis needed, truly scalable.</li>
+<li>Con: Cannot revoke before expiry. If a token is stolen, it&#39;s valid until it expires.</li>
+</ul>
+<hr>
+<h2>Q27 — What is OAuth2 and how does it differ from JWT? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+OAuth2 is an <strong>authorization framework</strong> (not a protocol) that enables a third-party application to obtain limited access to a service on behalf of a user, without sharing credentials.</p>
+<p><strong>JWT is a token format</strong> — not an authorization framework. JWTs can be used within OAuth2 flows (as access tokens) or independently.</p>
+<p><strong>OAuth2 roles</strong>:</p>
+<ul>
+<li><strong>Resource Owner</strong>: The user.</li>
+<li><strong>Client</strong>: App requesting access (e.g., a mobile app).</li>
+<li><strong>Authorization Server</strong>: Issues tokens after user consent (Keycloak, Auth0, Okta).</li>
+<li><strong>Resource Server</strong>: The API being protected (order-service).</li>
+</ul>
+<p><strong>OAuth2 flow (Authorization Code)</strong>:</p>
+<pre><code>1. Client redirects user → Authorization Server (AS)
+2. User authenticates and consents at AS
+3. AS redirects back with authorization code
+4. Client exchanges code for access token (+ refresh token) at AS
+5. Client calls Resource Server with access token
+6. Resource Server validates token (local JWT validation or token introspection)
+</code></pre>
+<p><strong>This system</strong>: Does NOT use OAuth2 — implements its own auth with JWT + Redis. OAuth2 would be appropriate for third-party integrations, social login, or when token delegation is needed.</p>
+<hr>
+<h2>Q28 — How do you test security configurations in Spring Boot? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Security tests verify that access controls are correctly enforced — not just the happy path.</p>
+<pre><code class="language-java">@WebMvcTest(OrderController.class)
+@Import(SecurityConfig.class)  // import real security config
+class OrderControllerSecurityTest {
+
+    @Autowired MockMvc mockMvc;
+    @MockBean OrderService orderService;
+    @MockBean SessionValidationService sessionService;
+
+    // Test unauthenticated access
+    @Test
+    void shouldReturn401WhenNoAuthHeader() throws Exception {
+        mockMvc.perform(get(&quot;/api/v1/orders&quot;))
+               .andExpect(status().isUnauthorized());
+    }
+
+    // Test expired/invalid token
+    @Test
+    void shouldReturn401WhenTokenNotInRedis() throws Exception {
+        when(sessionService.validate(any())).thenReturn(Mono.empty());
+
+        mockMvc.perform(get(&quot;/api/v1/orders&quot;)
+            .header(&quot;Authorization&quot;, &quot;Bearer expired.jwt.token&quot;))
+            .andExpect(status().isUnauthorized());
+    }
+
+    // Test insufficient role
+    @Test
+    void shouldReturn403WhenUserAccessesAdminRoute() throws Exception {
+        when(sessionService.validate(any())).thenReturn(Mono.just(new SessionData(&quot;user-1&quot;, &quot;USER&quot;)));
+
+        mockMvc.perform(delete(&quot;/api/v1/admin/orders/some-id&quot;)
+            .header(&quot;Authorization&quot;, &quot;Bearer valid.user.jwt&quot;))
+            .andExpect(status().isForbidden());
+    }
+
+    // Test success
+    @Test
+    void shouldReturn200WhenValidToken() throws Exception {
+        when(sessionService.validate(any())).thenReturn(Mono.just(new SessionData(&quot;user-1&quot;, &quot;USER&quot;)));
+        when(orderService.getOrders(any())).thenReturn(List.of());
+
+        mockMvc.perform(get(&quot;/api/v1/orders&quot;)
+            .header(&quot;Authorization&quot;, &quot;Bearer valid.jwt&quot;))
+            .andExpect(status().isOk());
+    }
+}
+</code></pre>
+<hr>
+<h2>Q29 — What is header injection and how do you prevent it in the api-gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Header injection occurs when an attacker sends forged downstream headers (e.g., <code>X-User-Id: admin-user</code>) directly to the api-gateway, attempting to impersonate another user.</p>
+<p><strong>The vulnerability</strong>:</p>
+<pre><code class="language-java">// VULNERABLE: if gateway doesn&#39;t strip incoming headers before adding its own,
+// a direct request to http://gateway/orders with header &quot;X-User-Id: admin-123&quot;
+// would pass that header downstream — privilege escalation!
+</code></pre>
+<p><strong>Prevention in Spring Cloud Gateway</strong>:</p>
+<pre><code class="language-java">@Component
+public class RemoveTrustedHeadersFilter implements GlobalFilter, Ordered {
+
+    // Strip incoming headers that are set by the gateway
+    private static final List&lt;String&gt; GATEWAY_HEADERS = List.of(
+        &quot;X-User-Id&quot;, &quot;X-User-Email&quot;, &quot;X-User-Role&quot;, &quot;X-Internal-Api-Key&quot;
+    );
+
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        // Remove any incoming trusted headers from the external request
+        ServerHttpRequest sanitized = exchange.getRequest().mutate()
+            .headers(headers -&gt; GATEWAY_HEADERS.forEach(headers::remove))
+            .build();
+        return chain.filter(exchange.mutate().request(sanitized).build());
+    }
+
+    @Override
+    public int getOrder() { return Ordered.HIGHEST_PRECEDENCE; }  // run first!
+}
+</code></pre>
+<p>This ensures that trusted headers are ONLY set by the gateway&#39;s own auth filter, never passed through from the client.</p>
+<hr>
+<h2>Q30 — What is a security design review checklist for a microservices system? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A security design review ensures security controls are in place before deployment.</p>
+<p><strong>Authentication &amp; Authorization</strong>:</p>
+<ul>
+<li><input disabled="" type="checkbox"> All public endpoints explicitly allowed; all others require authentication.</li>
+<li><input disabled="" type="checkbox"> JWT secret is at least 256 bits, stored in environment variable / secrets manager.</li>
+<li><input disabled="" type="checkbox"> JWT expiry is short (≤1 hour); refresh token rotation implemented.</li>
+<li><input disabled="" type="checkbox"> Token revocation via Redis session invalidation on logout.</li>
+<li><input disabled="" type="checkbox"> Downstream services strip and re-inject trusted headers (prevent header injection).</li>
+<li><input disabled="" type="checkbox"> All endpoints enforce ownership checks (prevent IDOR).</li>
+</ul>
+<p><strong>Input Validation</strong>:</p>
+<ul>
+<li><input disabled="" type="checkbox"> All user input validated with Bean Validation (<code>@NotNull</code>, <code>@Size</code>, <code>@Email</code>).</li>
+<li><input disabled="" type="checkbox"> JPA parameterized queries used everywhere (no SQL injection).</li>
+<li><input disabled="" type="checkbox"> File upload size limits and type validation if applicable.</li>
+</ul>
+<p><strong>Transport Security</strong>:</p>
+<ul>
+<li><input disabled="" type="checkbox"> TLS/HTTPS for all external traffic.</li>
+<li><input disabled="" type="checkbox"> HSTS header configured.</li>
+<li><input disabled="" type="checkbox"> CORS configured with explicit allowed origins (no <code>*</code> with credentials).</li>
+</ul>
+<p><strong>Infrastructure</strong>:</p>
+<ul>
+<li><input disabled="" type="checkbox"> Downstream services not exposed to public internet (only api-gateway).</li>
+<li><input disabled="" type="checkbox"> Containers run as non-root user.</li>
+<li><input disabled="" type="checkbox"> Database users have least-privilege permissions.</li>
+<li><input disabled="" type="checkbox"> Secrets never in source code or Docker images.</li>
+</ul>
+<p><strong>Operational</strong>:</p>
+<ul>
+<li><input disabled="" type="checkbox"> Security events logged (login failures, auth errors, access denied).</li>
+<li><input disabled="" type="checkbox"> Rate limiting on auth endpoints.</li>
+<li><input disabled="" type="checkbox"> Docker images scanned for CVEs in CI pipeline.</li>
+<li><input disabled="" type="checkbox"> Error messages don&#39;t expose internal details.</li>
+<li><input disabled="" type="checkbox"> Spring Boot Actuator secured (requires ADMIN role or network restriction).</li>
+</ul>
+
+</main>
+</body>
+</html>

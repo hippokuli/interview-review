@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Spring Cloud Gateway — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Spring Cloud Gateway — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system uses Spring Cloud Gateway as the single entry point (port 8080) for all six services. It runs on Spring WebFlux (Netty-based reactive), handles JWT session validation via Redis, applies per-user token-bucket rate limiting, and routes requests to downstream services. A local Caffeine cache (60 s, 10k entries) provides Redis fallback.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is Spring Cloud Gateway and what problem does it solve? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Spring Cloud Gateway (SCG) is a reactive API gateway built on Spring WebFlux and Project Reactor. It acts as the single entry point for all client requests in a microservices architecture, providing:</p>
+<ul>
+<li><strong>Routing</strong>: Direct requests to the correct backend service based on path/headers.</li>
+<li><strong>Cross-cutting concerns</strong>: Authentication, authorization, rate limiting, CORS, logging — handled once instead of in every service.</li>
+<li><strong>Protocol translation</strong>: Transform request/response headers, strip prefixes, rewrite paths.</li>
+<li><strong>Load balancing</strong>: Integrate with Spring Cloud LoadBalancer or Eureka.</li>
+</ul>
+<p><strong>Why not use NGINX?</strong>: SCG is Java-native and integrates directly with Spring Security, Spring Cloud, and custom <code>WebFilter</code> beans — enabling business logic (like reading Redis sessions) in the gateway without a separate process.</p>
+<p><strong>This system</strong>: API Gateway (port 8080) routes to user-service (8081), product-service (8082), and order-service (8083). It validates JWT sessions from Redis before forwarding requests.</p>
+<hr>
+<h2>Q2 — What is Spring WebFlux and how does it differ from Spring MVC? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Spring MVC</th>
+<th>Spring WebFlux</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Threading model</td>
+<td>One thread per request (Tomcat)</td>
+<td>Event loop (Netty), few threads handle many requests</td>
+</tr>
+<tr>
+<td>Programming model</td>
+<td>Blocking, imperative</td>
+<td>Non-blocking, reactive (<code>Mono&lt;T&gt;</code>, <code>Flux&lt;T&gt;</code>)</td>
+</tr>
+<tr>
+<td>Backpressure</td>
+<td>No built-in</td>
+<td>Yes — via Project Reactor</td>
+</tr>
+<tr>
+<td>I/O</td>
+<td>Blocking JDBC, blocking HTTP</td>
+<td>Non-blocking WebClient, reactive Redis</td>
+</tr>
+<tr>
+<td>Memory efficiency</td>
+<td>Each thread ~1 MB stack</td>
+<td>~100 bytes per async operation</td>
+</tr>
+<tr>
+<td>Learning curve</td>
+<td>Simple</td>
+<td>Higher (reactive programming)</td>
+</tr>
+</tbody></table>
+<p><strong>When to use WebFlux</strong>: High concurrency with many concurrent I/O-bound requests (the gateway validates Redis on every request). WebFlux reuses a small thread pool for all concurrency.</p>
+<p><strong>When to use MVC</strong>: Business logic services with complex domain operations, blocking DB calls — simpler code.</p>
+<p><strong>This system</strong>: Gateway uses WebFlux (required for SCG). All other services use MVC.</p>
+<hr>
+<h2>Q3 — What is a <code>GatewayFilter</code> vs a <code>GlobalFilter</code>? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Both intercept requests/responses, but their scope differs:</p>
+<p><strong><code>GlobalFilter</code></strong>: Applied to ALL routes automatically. Use for cross-cutting concerns that apply to every request (logging, authentication, tracing).</p>
+<p><strong><code>GatewayFilter</code></strong>: Applied only to specific routes. Use for route-specific transformations (strip prefix, add headers, rewrite path).</p>
+<pre><code class="language-java">// GlobalFilter — applies to all routes
+@Component
+public class SessionValidationFilter implements GlobalFilter, Ordered {
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        String token = extractToken(exchange);
+        return validateSession(token)
+            .flatMap(session -&gt; chain.filter(injectHeaders(exchange, session)));
+    }
+
+    @Override
+    public int getOrder() { return -1; } // run early (lower = earlier)
+}
+</code></pre>
+<p><strong>Built-in GatewayFilters</strong> (configured in YAML):</p>
+<ul>
+<li><code>StripPrefix</code>: Remove N path prefix segments.</li>
+<li><code>RewritePath</code>: Regex path rewriting.</li>
+<li><code>AddRequestHeader</code>: Inject headers before forwarding.</li>
+<li><code>RequestRateLimiter</code>: Token-bucket rate limiting.</li>
+<li><code>CircuitBreaker</code>: Resilience4j integration.</li>
+</ul>
+<hr>
+<h2>Q4 — How do you configure routes in Spring Cloud Gateway? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Routes are configured in <code>application.yml</code> or programmatically with <code>RouteLocatorBuilder</code>.</p>
+<p><strong>YAML configuration</strong>:</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      routes:
+        - id: order-service
+          uri: http://order-service:8083
+          predicates:
+            - Path=/order-service/**
+          filters:
+            - StripPrefix=1          # remove /order-service prefix
+            - AddRequestHeader=X-Gateway-Version, 1.0
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+                key-resolver: &quot;#{@userKeyResolver}&quot;
+</code></pre>
+<p><strong>Programmatic (Java)</strong>:</p>
+<pre><code class="language-java">@Bean
+public RouteLocator routes(RouteLocatorBuilder builder) {
+    return builder.routes()
+        .route(&quot;product-service&quot;, r -&gt; r
+            .path(&quot;/product-service/**&quot;)
+            .filters(f -&gt; f.stripPrefix(1))
+            .uri(&quot;http://product-service:8082&quot;))
+        .build();
+}
+</code></pre>
+<p><strong>This system</strong>: All routes defined in <code>application.yml</code> with <code>StripPrefix=1</code> to remove the service prefix before forwarding.</p>
+<hr>
+<h2>Q5 — What are route predicates and what built-in predicates does SCG provide? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Predicates are conditions that must match for a route to be selected. Multiple predicates are AND-ed.</p>
+<p><strong>Built-in predicates</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Predicate</th>
+<th>Example</th>
+<th>Match condition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Path</code></td>
+<td><code>Path=/api/**</code></td>
+<td>Request path matches pattern</td>
+</tr>
+<tr>
+<td><code>Method</code></td>
+<td><code>Method=GET,POST</code></td>
+<td>HTTP method</td>
+</tr>
+<tr>
+<td><code>Header</code></td>
+<td><code>Header=X-Request-Id, \d+</code></td>
+<td>Header exists and matches regex</td>
+</tr>
+<tr>
+<td><code>Query</code></td>
+<td><code>Query=color, red</code></td>
+<td>Query parameter exists/matches</td>
+</tr>
+<tr>
+<td><code>Host</code></td>
+<td><code>Host=**.example.com</code></td>
+<td>Host header matches pattern</td>
+</tr>
+<tr>
+<td><code>After</code></td>
+<td><code>After=2026-01-01T00:00:00Z</code></td>
+<td>Current time is after date</td>
+</tr>
+<tr>
+<td><code>RemoteAddr</code></td>
+<td><code>RemoteAddr=192.168.0.0/24</code></td>
+<td>Client IP in CIDR range</td>
+</tr>
+<tr>
+<td><code>Weight</code></td>
+<td><code>Weight=serviceA, 80</code></td>
+<td>Weighted routing (A/B, canary)</td>
+</tr>
+</tbody></table>
+<p><strong>Custom predicate</strong>: Implement <code>RoutePredicateFactory&lt;C&gt;</code> where <code>C</code> is a config class.</p>
+<p><strong>This system</strong>: Uses <code>Path</code> predicates exclusively. A <code>Weight</code> predicate would enable canary deployments.</p>
+<hr>
+<h2>Q6 — How does the <code>RequestRateLimiter</code> filter work in Spring Cloud Gateway? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The <code>RequestRateLimiter</code> filter applies a token-bucket rate limiter per key (user, IP, etc.) using Redis for distributed state.</p>
+<p><strong>Configuration</strong>:</p>
+<pre><code class="language-yaml">filters:
+  - name: RequestRateLimiter
+    args:
+      redis-rate-limiter.replenishRate: 10   # tokens added per second
+      redis-rate-limiter.burstCapacity: 20   # max tokens (burst allowance)
+      redis-rate-limiter.requestedTokens: 1  # tokens consumed per request
+      key-resolver: &quot;#{@userKeyResolver}&quot;    # Bean that extracts the rate limit key
+</code></pre>
+<p><strong>Key resolver</strong> (per-user rate limiting):</p>
+<pre><code class="language-java">@Bean
+public KeyResolver userKeyResolver() {
+    return exchange -&gt; Mono.justOrEmpty(
+        exchange.getRequest().getHeaders().getFirst(&quot;X-User-Id&quot;)
+    ).defaultIfEmpty(&quot;anonymous&quot;);
+}
+</code></pre>
+<p><strong>Response headers</strong> when rate limited:</p>
+<ul>
+<li><code>X-RateLimit-Remaining: 5</code> — tokens left</li>
+<li><code>X-RateLimit-Burst-Capacity: 20</code></li>
+<li>HTTP 429 when remaining = 0</li>
+</ul>
+<p><strong>This system</strong>: Rate limits by <code>X-User-Id</code> header injected by <code>SessionValidationFilter</code> before rate limiting runs.</p>
+<hr>
+<h2>Q7 — What is the reactive programming model in Project Reactor? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Project Reactor is the reactive library used by Spring WebFlux. It implements the Reactive Streams specification with two core types:</p>
+<ul>
+<li><strong><code>Mono&lt;T&gt;</code></strong>: Emits 0 or 1 item. Used for single async results.</li>
+<li><strong><code>Flux&lt;T&gt;</code></strong>: Emits 0 to N items. Used for streams or collections.</li>
+</ul>
+<p><strong>Key operators</strong>:</p>
+<pre><code class="language-java">// Transform value
+Mono&lt;String&gt; upper = redis.get(&quot;key&quot;).map(String::toUpperCase);
+
+// Chain async operations
+Mono&lt;Order&gt; order = userService.getUser(id)
+    .flatMap(user -&gt; orderService.createOrder(user, request));  // flatMap for async
+
+// Error handling
+Mono&lt;Product&gt; product = redis.get(&quot;product:&quot; + id)
+    .switchIfEmpty(Mono.error(new NotFoundException(&quot;Product not found&quot;)));
+
+// Fallback
+Mono&lt;Session&gt; session = redis.get(&quot;session:&quot; + token)
+    .switchIfEmpty(caffeine.get(token));  // fallback to local cache
+</code></pre>
+<p><strong>Subscription model</strong>: Reactive pipelines are lazy — nothing executes until subscribed. <code>subscribe()</code>, <code>block()</code>, or returning a <code>Mono</code>/<code>Flux</code> from a WebFlux controller all trigger execution.</p>
+<hr>
+<h2>Q8 — How does <code>ServerWebExchange</code> work in Spring Cloud Gateway filters? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>ServerWebExchange</code> is the reactive equivalent of <code>HttpServletRequest</code> + <code>HttpServletResponse</code>. It holds the current request/response and allows modification via immutable builders.</p>
+<pre><code class="language-java">public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    // Read request
+    ServerHttpRequest request = exchange.getRequest();
+    String token = request.getHeaders().getFirst(&quot;Authorization&quot;);
+    String path = request.getPath().value();
+
+    // Mutate request (add headers to forward)
+    ServerHttpRequest mutatedRequest = request.mutate()
+        .header(&quot;X-User-Id&quot;, session.getUserId())
+        .header(&quot;X-User-Role&quot;, session.getRole())
+        .build();
+
+    // Mutate response (add response headers)
+    exchange.getResponse().getHeaders().add(&quot;X-Gateway-Request-Id&quot;, UUID.randomUUID().toString());
+
+    // Forward with mutated request
+    return chain.filter(exchange.mutate().request(mutatedRequest).build());
+}
+</code></pre>
+<p><strong>Immutability</strong>: Request/response objects are immutable. All modifications create new instances via <code>.mutate().build()</code>.</p>
+<hr>
+<h2>Q9 — What is <code>Ordered</code> interface and why does filter order matter? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>Ordered</code> interface sets the execution order of filters. Lower value = higher priority = runs earlier.</p>
+<p><strong>Why order matters</strong>:</p>
+<ul>
+<li><code>SessionValidationFilter</code> (order -1) must run before <code>RequestRateLimiter</code> (order 1) — the rate limiter needs <code>X-User-Id</code> header which session validation injects.</li>
+<li>Logging filter (order <code>Integer.MIN_VALUE</code>) must run first to capture the full request.</li>
+<li>Error handling filter must run last (or first with proper wrapping) to catch downstream errors.</li>
+</ul>
+<pre><code class="language-java">@Component
+@Order(-1)  // or implement Ordered
+public class SessionValidationFilter implements GlobalFilter, Ordered {
+    @Override
+    public int getOrder() {
+        return -1;
+    }
+}
+</code></pre>
+<p><strong>Built-in filter orders</strong>: <code>NettyRoutingFilter</code> (order <code>Integer.MAX_VALUE</code>) runs last — it&#39;s the actual HTTP routing step. Custom filters should use negative values to run before routing.</p>
+<hr>
+<h2>Q10 — How do you handle circuit breaker pattern in Spring Cloud Gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+SCG integrates with Resilience4j for circuit breaker functionality via the <code>CircuitBreaker</code> filter.</p>
+<p><strong>How it works</strong>:</p>
+<ul>
+<li>Circuit breaker monitors failure rate of requests to a downstream service.</li>
+<li>When failure rate exceeds threshold, the circuit &quot;opens&quot; — subsequent requests immediately fail (fast-fail) without calling the downstream service.</li>
+<li>After a <code>waitDurationInOpenState</code>, the circuit enters &quot;half-open&quot; — a limited number of test requests are allowed through.</li>
+<li>If they succeed, the circuit closes; if they fail, it reopens.</li>
+</ul>
+<p><strong>Configuration</strong>:</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      routes:
+        - id: order-service
+          uri: http://order-service:8083
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: orderServiceCB
+                fallbackUri: forward:/fallback/order-service
+</code></pre>
+<p><strong>Fallback endpoint</strong>:</p>
+<pre><code class="language-java">@RestController
+public class FallbackController {
+    @GetMapping(&quot;/fallback/order-service&quot;)
+    public Mono&lt;ResponseEntity&lt;ErrorResponse&gt;&gt; orderServiceFallback() {
+        return Mono.just(ResponseEntity.status(503)
+            .body(new ErrorResponse(&quot;SERVICE_UNAVAILABLE&quot;, &quot;Order service is temporarily unavailable&quot;)));
+    }
+}
+</code></pre>
+<hr>
+<h2>Q11 — How does <code>WebClient</code> differ from <code>RestTemplate</code> in a reactive context? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>RestTemplate</code></th>
+<th><code>WebClient</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Threading</td>
+<td>Blocking — holds thread while waiting</td>
+<td>Non-blocking — releases thread during I/O</td>
+</tr>
+<tr>
+<td>Programming model</td>
+<td>Synchronous</td>
+<td>Reactive (<code>Mono&lt;T&gt;</code>, <code>Flux&lt;T&gt;</code>)</td>
+</tr>
+<tr>
+<td>WebFlux compatibility</td>
+<td>Blocks event loop if used in WebFlux</td>
+<td>Native — works correctly</td>
+</tr>
+<tr>
+<td>HTTP/2</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td>Limited</td>
+<td>Full streaming support</td>
+</tr>
+</tbody></table>
+<p><strong>Using <code>WebClient</code> in a Gateway filter</strong>:</p>
+<pre><code class="language-java">@Autowired
+private WebClient.Builder webClientBuilder;
+
+public Mono&lt;UserInfo&gt; getUserInfo(String userId) {
+    return webClientBuilder.build()
+        .get()
+        .uri(&quot;http://user-service:8081/internal/users/{id}&quot;, userId)
+        .retrieve()
+        .onStatus(HttpStatusCode::is4xxClientError,
+            resp -&gt; Mono.error(new UserNotFoundException(userId)))
+        .bodyToMono(UserInfo.class)
+        .timeout(Duration.ofSeconds(2));
+}
+</code></pre>
+<p><strong>Never use <code>RestTemplate</code></strong> in a WebFlux application — it blocks the Netty event loop thread, causing thread starvation under load.</p>
+<hr>
+<h2>Q12 — What is path rewriting and how do you use <code>RewritePath</code> filter? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>RewritePath</code> uses regex substitution to transform the request path before forwarding to the upstream service.</p>
+<p><strong>Example</strong>: External path <code>/api/v1/orders/{id}</code> → internal path <code>/orders/{id}</code></p>
+<pre><code class="language-yaml">routes:
+  - id: order-service-v1
+    uri: http://order-service:8083
+    predicates:
+      - Path=/api/v1/orders/**
+    filters:
+      - RewritePath=/api/v1/orders/(?&lt;segment&gt;.*), /orders/${segment}
+</code></pre>
+<p><strong>StripPrefix</strong> is simpler for prefix removal:</p>
+<pre><code class="language-yaml">filters:
+  - StripPrefix=2  # removes /api/v1 from /api/v1/orders/123 → /orders/123
+</code></pre>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li>API versioning: Expose <code>/api/v2/products</code> externally, route to existing <code>/products</code> internally.</li>
+<li>Legacy path migration: Old clients use old paths; service has refactored URLs.</li>
+<li>Path normalization: Normalize case or add/remove trailing slashes.</li>
+</ul>
+<hr>
+<h2>Q13 — How do you implement CORS in Spring Cloud Gateway? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+CORS (Cross-Origin Resource Sharing) must be configured at the gateway level. If individual services also configure CORS, duplicate headers can cause browser errors.</p>
+<p><strong>Gateway-level CORS</strong>:</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      globalcors:
+        corsConfigurations:
+          &#39;[/**]&#39;:
+            allowedOrigins:
+              - &quot;https://app.example.com&quot;
+              - &quot;http://localhost:3000&quot;
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: &quot;*&quot;
+            allowCredentials: true
+            maxAge: 3600
+</code></pre>
+<p><strong>Programmatic</strong> (more control):</p>
+<pre><code class="language-java">@Bean
+public CorsWebFilter corsWebFilter() {
+    CorsConfiguration config = new CorsConfiguration();
+    config.setAllowedOriginPatterns(List.of(&quot;https://*.example.com&quot;));
+    config.setAllowedMethods(List.of(&quot;*&quot;));
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration(&quot;/**&quot;, config);
+    return new CorsWebFilter(source);
+}
+</code></pre>
+<p><strong>Important</strong>: Disable CORS config in individual microservices to prevent duplicate <code>Access-Control-Allow-Origin</code> headers.</p>
+<hr>
+<h2>Q14 — What is the difference between <code>pre-filter</code> and <code>post-filter</code> in SCG? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Filters can execute logic before the request is routed (pre-filter) and/or after the response is received (post-filter).</p>
+<pre><code class="language-java">@Component
+public class RequestResponseLoggingFilter implements GlobalFilter {
+
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        // PRE-FILTER: runs before forwarding
+        log.info(&quot;Request: {} {}&quot;, exchange.getRequest().getMethod(), exchange.getRequest().getPath());
+        long startTime = System.currentTimeMillis();
+
+        return chain.filter(exchange)
+            // POST-FILTER: runs after response received — flatMap on Mono completion
+            .then(Mono.fromRunnable(() -&gt; {
+                long duration = System.currentTimeMillis() - startTime;
+                log.info(&quot;Response: {} in {} ms&quot;,
+                    exchange.getResponse().getStatusCode(), duration);
+            }));
+    }
+}
+</code></pre>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li>Pre-filter: Authentication, rate limiting, request transformation, request ID injection.</li>
+<li>Post-filter: Response header modification, response logging, metrics recording, response body transformation (decryption, compression).</li>
+</ul>
+<hr>
+<h2>Q15 — How would you implement request body logging in Spring Cloud Gateway without consuming the body? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+In WebFlux, the request body is a <code>Flux&lt;DataBuffer&gt;</code> that can only be consumed once. To log it while still forwarding it, you must buffer and re-publish.</p>
+<pre><code class="language-java">@Component
+public class RequestBodyLoggingFilter implements GlobalFilter {
+
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        return DataBufferUtils.join(exchange.getRequest().getBody())
+            .flatMap(dataBuffer -&gt; {
+                byte[] bytes = new byte[dataBuffer.readableByteCount()];
+                dataBuffer.read(bytes);
+                DataBufferUtils.release(dataBuffer);
+
+                String body = new String(bytes, StandardCharsets.UTF_8);
+                log.info(&quot;Request body: {}&quot;, body); // CAUTION: mask sensitive fields!
+
+                // Re-wrap bytes into new request
+                ServerHttpRequest mutatedRequest = new ServerHttpRequestDecorator(exchange.getRequest()) {
+                    @Override
+                    public Flux&lt;DataBuffer&gt; getBody() {
+                        return Flux.just(exchange.getResponse().bufferFactory().wrap(bytes));
+                    }
+                };
+                return chain.filter(exchange.mutate().request(mutatedRequest).build());
+            });
+    }
+}
+</code></pre>
+<p><strong>Warning</strong>: Logging request bodies can expose PII (passwords, card numbers). Always mask sensitive fields before logging. Consider whether logging at the gateway level is necessary or if service-level logging is more appropriate.</p>
+<hr>
+<h2>Q16 — How does load balancing work in Spring Cloud Gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+SCG integrates with <strong>Spring Cloud LoadBalancer</strong> for client-side load balancing. Instead of a static <code>uri: http://order-service:8083</code>, use the <code>lb://</code> scheme:</p>
+<pre><code class="language-yaml">routes:
+  - id: order-service
+    uri: lb://order-service   # service ID registered in discovery
+    predicates:
+      - Path=/order-service/**
+</code></pre>
+<p><strong>Service discovery integration</strong>:</p>
+<ul>
+<li><strong>Eureka</strong>: Services register with Eureka; SCG queries Eureka for instances of <code>order-service</code>.</li>
+<li><strong>Kubernetes</strong>: Uses KubernetesDiscoveryClient to discover pods via K8s DNS.</li>
+<li><strong>Static list</strong> (no registry): <code>spring.cloud.loadbalancer.instances.order-service[0].uri=http://order-service-1:8083</code>.</li>
+</ul>
+<p><strong>Load balancing algorithms</strong>:</p>
+<ul>
+<li><code>RoundRobinLoadBalancer</code> (default): Each request goes to the next available instance.</li>
+<li><code>RandomLoadBalancer</code>: Random selection.</li>
+<li>Custom: Implement <code>ReactorServiceInstanceLoadBalancer</code>.</li>
+</ul>
+<p><strong>This system</strong>: Uses static URIs (single instance per service in Docker Compose). <code>lb://</code> would be used in a Kubernetes or Eureka-based deployment.</p>
+<hr>
+<h2>Q17 — How do you test a Spring Cloud Gateway route configuration? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Testing strategies from simplest to most comprehensive:</p>
+<p><strong>1. Unit test the filter logic</strong> with <code>MockServerWebExchange</code>:</p>
+<pre><code class="language-java">@Test
+void sessionFilterRejectsUnauthenticatedRequest() {
+    MockServerWebExchange exchange = MockServerWebExchange.from(
+        MockServerHttpRequest.get(&quot;/order-service/orders&quot;).build());
+    GatewayFilterChain chain = e -&gt; Mono.empty();
+
+    sessionFilter.filter(exchange, chain).block();
+
+    assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+}
+</code></pre>
+<p><strong>2. Integration test with <code>@WebFluxTest</code> + WireMock</strong>:</p>
+<pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
+class GatewayRoutingTest {
+    @Autowired WebTestClient webTestClient;
+
+    // WireMock stubs the downstream service
+    @Test
+    void routesOrderRequestToOrderService() {
+        wiremock.stubFor(get(&quot;/orders/123&quot;).willReturn(ok().withBody(&quot;{\&quot;id\&quot;:\&quot;123\&quot;}&quot;)));
+        webTestClient.get().uri(&quot;/order-service/orders/123&quot;)
+            .header(&quot;Authorization&quot;, &quot;Bearer &quot; + validToken)
+            .exchange()
+            .expectStatus().isOk();
+    }
+}
+</code></pre>
+<p><strong>This system</strong>: Uses WireMock (<code>wiremock-spring-boot</code>) to stub all downstream services in gateway integration tests, avoiding the need to start all 6 services.</p>
+<hr>
+<h2>Q18 — What is header-based routing and how would you implement API versioning with it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Header-based routing selects routes based on HTTP request headers, enabling API versioning without URL changes.</p>
+<pre><code class="language-yaml">routes:
+  # V2 API — newer clients send Accept-Version: v2
+  - id: product-service-v2
+    uri: http://product-service-v2:8092
+    predicates:
+      - Path=/products/**
+      - Header=Accept-Version, v2
+    order: 1  # lower order = higher priority
+
+  # V1 API — default for older clients
+  - id: product-service-v1
+    uri: http://product-service:8082
+    predicates:
+      - Path=/products/**
+    order: 2
+</code></pre>
+<p><strong>Versioning strategies</strong>:</p>
+<ul>
+<li><strong>Header</strong> (<code>Accept-Version: v2</code>): Clean URLs, but less discoverable.</li>
+<li><strong>URL path</strong> (<code>/api/v2/products</code>): Clear and discoverable; requires URL changes for new versions.</li>
+<li><strong>Content-Type</strong> (<code>Accept: application/vnd.ecommerce.v2+json</code>): REST-pure but complex.</li>
+</ul>
+<p><strong>Canary with <code>Weight</code> predicate</strong>: Route 10% of traffic to the new version for gradual rollout:</p>
+<pre><code class="language-yaml">predicates:
+  - Weight=product-service-group, 10  # 10% to V2
+</code></pre>
+<hr>
+<h2>Q19 — How do you handle timeout and retry in Spring Cloud Gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<strong>Global timeouts</strong>:</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 2000   # 2s to establish TCP connection
+        response-timeout: 10s   # 10s to receive full response
+</code></pre>
+<p><strong>Per-route timeouts</strong> (via <code>Metadata</code> filter):</p>
+<pre><code class="language-yaml">routes:
+  - id: slow-report-service
+    uri: http://report-service:8090
+    metadata:
+      connect-timeout: 5000
+      response-timeout: 60000   # reports can take up to 60s
+</code></pre>
+<p><strong>Retry filter</strong>:</p>
+<pre><code class="language-yaml">filters:
+  - name: Retry
+    args:
+      retries: 3
+      statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE,GATEWAY_TIMEOUT
+      methods: GET   # only retry idempotent methods
+      backoff:
+        firstBackoff: 100ms
+        maxBackoff: 2000ms
+        factor: 2
+</code></pre>
+<p><strong>Caution</strong>: Never retry <code>POST</code>, <code>PUT</code>, <code>DELETE</code> unless the downstream service is idempotent. Retrying a non-idempotent request (e.g., place order) causes duplicate side effects.</p>
+<hr>
+<h2>Q20 — How would you implement request tracing and correlation IDs in the gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+A correlation ID allows tracing a request across all services in logs without Zipkin.</p>
+<p><strong>Implementation</strong>:</p>
+<pre><code class="language-java">@Component
+@Order(Integer.MIN_VALUE)   // run first
+public class CorrelationIdFilter implements GlobalFilter {
+
+    private static final String CORRELATION_HEADER = &quot;X-Correlation-Id&quot;;
+
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        String correlationId = exchange.getRequest().getHeaders()
+            .getFirst(CORRELATION_HEADER);
+
+        if (correlationId == null) {
+            correlationId = UUID.randomUUID().toString();
+        }
+
+        final String finalId = correlationId;
+
+        // Add to MDC for gateway logs
+        return chain.filter(
+            exchange.mutate()
+                .request(exchange.getRequest().mutate()
+                    .header(CORRELATION_HEADER, finalId).build())
+                .response(new ServerHttpResponseDecorator(exchange.getResponse()) {
+                    @Override
+                    public HttpHeaders getHeaders() {
+                        super.getHeaders().add(CORRELATION_HEADER, finalId);
+                        return super.getHeaders();
+                    }
+                })
+                .build()
+        );
+    }
+}
+</code></pre>
+<p>Downstream services read <code>X-Correlation-Id</code> and include it in all log statements. Combined with Zipkin&#39;s <code>traceId</code>, this provides both human-readable and machine-readable trace correlation.</p>
+<hr>
+<h2>Q21 — What is the <code>ModifyRequestBody</code> filter and when is it needed? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+<code>ModifyRequestBody</code> allows transforming the request body before it reaches the downstream service. It&#39;s a built-in <code>GatewayFilter</code> factory.</p>
+<p><strong>Use cases</strong>:</p>
+<ul>
+<li>Adding authentication tokens to the body (legacy APIs that expect auth in body).</li>
+<li>Body format conversion (XML → JSON).</li>
+<li>Injecting tenant context into the body.</li>
+<li>Body sanitization/validation at the gateway.</li>
+</ul>
+<pre><code class="language-java">@Bean
+public RouteLocatorBuilder.Builder routeWithBodyModification(RouteLocatorBuilder builder) {
+    return builder.routes()
+        .route(&quot;order-service&quot;, r -&gt; r
+            .path(&quot;/order-service/**&quot;)
+            .filters(f -&gt; f.modifyRequestBody(
+                String.class, String.class,
+                MediaType.APPLICATION_JSON_VALUE,
+                (exchange, body) -&gt; {
+                    // Inject X-User-Id from header into JSON body
+                    JsonNode node = objectMapper.readTree(body);
+                    ((ObjectNode) node).put(&quot;userId&quot;, exchange.getRequest().getHeaders().getFirst(&quot;X-User-Id&quot;));
+                    return Mono.just(objectMapper.writeValueAsString(node));
+                }
+            ))
+            .uri(&quot;http://order-service:8083&quot;)
+        );
+}
+</code></pre>
+<p><strong>Performance note</strong>: Body modification requires buffering the entire request body in memory. Avoid for large payloads; prefer injecting context via headers (which this system does).</p>
+<hr>
+<h2>Q22 — How do you secure actuator endpoints in Spring Cloud Gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Actuator endpoints expose sensitive operational data. Secure them from external access:</p>
+<p><strong>1. Separate management port</strong> (expose only internally):</p>
+<pre><code class="language-yaml">management:
+  server:
+    port: 8090   # different from 8080 (external)
+  endpoints:
+    web:
+      exposure:
+        include: &quot;health,info,prometheus&quot;
+</code></pre>
+<p>Network policy: block port 8090 from external internet; allow only monitoring systems.</p>
+<p><strong>2. Path restriction</strong> via gateway predicates:</p>
+<pre><code class="language-yaml">routes:
+  - id: actuator-block
+    uri: no://op
+    predicates:
+      - Path=/*/actuator/**
+    filters:
+      - name: SetStatus
+        args:
+          status: 403
+    order: -10  # before other routes
+</code></pre>
+<p><strong>3. Spring Security</strong> on the gateway itself:</p>
+<pre><code class="language-java">http.authorizeHttpRequests(auth -&gt; auth
+    .requestMatchers(&quot;/actuator/**&quot;).hasRole(&quot;OPS&quot;)
+    .anyRequest().authenticated()
+);
+</code></pre>
+<p><strong>This system</strong>: Actuator endpoints are internal to the Docker network. Gateway blocks external access to <code>/actuator/**</code> paths.</p>
+<hr>
+<h2>Q23 — What is the <code>DedupeResponseHeader</code> filter? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>DedupeResponseHeader</code> removes duplicate headers from the response. This is commonly needed when both the gateway and downstream services add the same header (e.g., CORS headers).</p>
+<pre><code class="language-yaml">filters:
+  - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+</code></pre>
+<p><strong>Strategies</strong>:</p>
+<ul>
+<li><code>RETAIN_FIRST</code> (default): Keep the first occurrence.</li>
+<li><code>RETAIN_LAST</code>: Keep the last occurrence.</li>
+<li><code>RETAIN_UNIQUE</code>: Keep all unique values.</li>
+</ul>
+<p><strong>When needed</strong>: When the gateway adds CORS headers AND the downstream service also adds them, browsers reject requests due to duplicate <code>Access-Control-Allow-Origin</code> headers. <code>DedupeResponseHeader</code> resolves this without removing CORS config from services.</p>
+<hr>
+<h2>Q24 — How do you implement a custom <code>KeyResolver</code> for rate limiting? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<code>KeyResolver</code> extracts the rate limit key from the <code>ServerWebExchange</code>. The key determines what is rate-limited (per user, per IP, per API key, etc.).</p>
+<pre><code class="language-java">// Rate limit by user ID (authenticated requests)
+@Bean
+public KeyResolver userKeyResolver() {
+    return exchange -&gt; Mono.justOrEmpty(
+        exchange.getRequest().getHeaders().getFirst(&quot;X-User-Id&quot;)
+    ).defaultIfEmpty(&quot;anonymous&quot;);
+}
+
+// Rate limit by IP address
+@Bean
+public KeyResolver ipKeyResolver() {
+    return exchange -&gt; Mono.just(
+        Objects.requireNonNull(exchange.getRequest().getRemoteAddress())
+               .getAddress().getHostAddress()
+    );
+}
+
+// Rate limit by API key from query parameter
+@Bean
+public KeyResolver apiKeyResolver() {
+    return exchange -&gt; Mono.justOrEmpty(
+        exchange.getRequest().getQueryParams().getFirst(&quot;api_key&quot;)
+    ).switchIfEmpty(Mono.error(new MissingApiKeyException()));
+}
+</code></pre>
+<p><strong>This system</strong>: Uses <code>userKeyResolver()</code> — authenticated users are rate limited by their user ID. Anonymous requests (if allowed) fall under the <code>&quot;anonymous&quot;</code> bucket (shared rate limit).</p>
+<hr>
+<h2>Q25 — What is the difference between using <code>WebTestClient</code> and <code>MockMvc</code> for testing WebFlux apps? <code>junior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>MockMvc</code></th>
+<th><code>WebTestClient</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Runtime</td>
+<td>Simulates the servlet layer (no server)</td>
+<td>Full reactive client (can test against real port)</td>
+</tr>
+<tr>
+<td>Reactive support</td>
+<td>No</td>
+<td>Yes — handles <code>Mono</code>/<code>Flux</code> responses</td>
+</tr>
+<tr>
+<td>Use with</td>
+<td>Spring MVC (<code>@WebMvcTest</code>)</td>
+<td>Spring WebFlux (<code>@WebFluxTest</code> or <code>@SpringBootTest</code>)</td>
+</tr>
+<tr>
+<td>Real HTTP</td>
+<td>No (mock dispatch)</td>
+<td>Optional — can bind to mock or real server</td>
+</tr>
+</tbody></table>
+<p><strong>WebTestClient for Gateway tests</strong>:</p>
+<pre><code class="language-java">@SpringBootTest(webEnvironment = RANDOM_PORT)
+class GatewayTest {
+    @Autowired
+    WebTestClient webTestClient;
+
+    @Test
+    void rateLimiterReturns429() {
+        for (int i = 0; i &lt; 25; i++) {
+            webTestClient.get().uri(&quot;/products/123&quot;)
+                .header(&quot;X-User-Id&quot;, &quot;user-1&quot;)
+                .exchange();
+        }
+        webTestClient.get().uri(&quot;/products/123&quot;)
+            .header(&quot;X-User-Id&quot;, &quot;user-1&quot;)
+            .exchange()
+            .expectStatus().isEqualTo(429);
+    }
+}
+</code></pre>
+<hr>
+<h2>Q26 — How does Spring Cloud Gateway handle WebSocket proxying? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+SCG supports WebSocket proxying transparently. WebSocket connections are established via an HTTP Upgrade handshake; SCG proxies the upgrade and then streams the bidirectional WebSocket frames.</p>
+<p><strong>Configuration</strong> (same as HTTP — SCG detects WebSocket via Upgrade header):</p>
+<pre><code class="language-yaml">routes:
+  - id: websocket-service
+    uri: ws://chat-service:8086   # or wss:// for SSL
+    predicates:
+      - Path=/ws/**
+</code></pre>
+<p><strong>Key considerations</strong>:</p>
+<ul>
+<li>Long-lived WebSocket connections hold resources on the gateway&#39;s event loop.</li>
+<li>Rate limiting applies to the initial HTTP connection, not individual messages.</li>
+<li>Load balancing: WebSocket connections are sticky (all messages on one connection go to the same backend instance). Use session affinity if load balancing WebSocket servers.</li>
+<li>Filters work on the initial HTTP request (pre-upgrade). They cannot inspect individual WebSocket frames.</li>
+</ul>
+<hr>
+<h2>Q27 — What is sticky session routing and when is it needed in SCG? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Sticky session (session affinity) routes repeated requests from the same client to the same backend instance. Needed when a backend service maintains in-memory state per client.</p>
+<p><strong>SCG implementation with <code>Cookie</code> predicate + <code>lb://</code></strong>:</p>
+<pre><code class="language-yaml">routes:
+  - id: stateful-service
+    uri: lb://stateful-service
+    predicates:
+      - Cookie=INSTANCE_ID, .*   # route based on cookie
+    filters:
+      - name: LoadBalancerClientFilter
+        args:
+          # configures sticky sessions via StickySessionLoadBalancer
+</code></pre>
+<p><strong>Or with <code>StickySessionLoadBalancer</code></strong>:</p>
+<pre><code class="language-java">@Bean
+public ReactorLoadBalancer&lt;ServiceInstance&gt; stickySessionLoadBalancer(
+        Environment environment,
+        LoadBalancerClientFactory loadBalancerClientFactory) {
+    String name = environment.getProperty(LoadBalancerClientFactory.PROPERTY_NAME);
+    return new StickySessionLoadBalancer(
+        loadBalancerClientFactory.getLazyProvider(name, ServiceInstanceListSupplier.class), name);
+}
+</code></pre>
+<p><strong>Better practice</strong>: Design backend services to be stateless. Store state in Redis (as this system does for sessions) so any instance can handle any request.</p>
+<hr>
+<h2>Q28 — How do you debug routing issues in Spring Cloud Gateway? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Step-by-step debugging approach:</p>
+<p><strong>1. Enable route logging</strong>:</p>
+<pre><code class="language-yaml">logging:
+  level:
+    org.springframework.cloud.gateway: TRACE
+    reactor.netty: DEBUG
+</code></pre>
+<p><strong>2. Check <code>/actuator/gateway/routes</code></strong> (requires actuator exposure):</p>
+<pre><code class="language-yaml">management.endpoints.web.exposure.include: &quot;gateway&quot;
+</code></pre>
+<p><code>GET /actuator/gateway/routes</code> lists all configured routes with predicates and filters.</p>
+<p><strong>3. <code>/actuator/gateway/globalfilters</code></strong>: Lists all global filters in execution order.</p>
+<p><strong>4. <code>X-Forwarded-*</code> headers</strong>: Inspect what headers the gateway adds to forwarded requests.</p>
+<p><strong>5. Common issues</strong>:</p>
+<ul>
+<li>Route not matching: Check predicate path — is trailing <code>/</code> needed? Is <code>StripPrefix</code> count correct?</li>
+<li>503 on valid route: Backend service is down or connection refused. Check Docker network.</li>
+<li>401 on valid session: Session filter running before token header is set, or Redis is down (Caffeine miss).</li>
+<li>Duplicate CORS headers: Both gateway and service adding CORS headers → use <code>DedupeResponseHeader</code>.</li>
+</ul>
+<hr>
+<h2>Q29 — How would you implement a gateway plugin for request/response body encryption? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+End-to-end body encryption at the gateway decouples business services from encryption concerns.</p>
+<p><strong>Architecture</strong>:</p>
+<ol>
+<li>Client sends AES-encrypted body with <code>Content-Encoding: encrypted</code>.</li>
+<li>Gateway <code>DecryptRequestBodyFilter</code> decrypts and forwards plaintext to service.</li>
+<li>Service responds with plaintext.</li>
+<li>Gateway <code>EncryptResponseBodyFilter</code> encrypts and returns to client.</li>
+</ol>
+<pre><code class="language-java">@Component
+public class DecryptRequestBodyFilter implements GlobalFilter {
+    @Override
+    public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        if (!isEncrypted(exchange)) return chain.filter(exchange);
+
+        return DataBufferUtils.join(exchange.getRequest().getBody())
+            .flatMap(buf -&gt; {
+                byte[] encrypted = readBytes(buf);
+                byte[] decrypted = aesDecrypt(encrypted, getKeyForRequest(exchange));
+                ServerHttpRequest mutated = exchange.getRequest().mutate()
+                    .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(decrypted.length))
+                    .build();
+                return chain.filter(exchange.mutate()
+                    .request(new BodyInjectingRequest(mutated, decrypted)).build());
+            });
+    }
+}
+</code></pre>
+<p><strong>Security considerations</strong>: Key management is critical — use a KMS (AWS KMS, Azure Key Vault), not hardcoded keys. Rotate keys regularly. Log decryption failures for security monitoring.</p>
+<hr>
+<h2>Q30 — What are the production considerations for running Spring Cloud Gateway at scale? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Key production concerns for a high-traffic gateway:</p>
+<p><strong>1. Tuning Netty thread pool</strong>:</p>
+<pre><code class="language-yaml">spring:
+  cloud:
+    gateway:
+      httpclient:
+        pool:
+          max-connections: 1000     # per route
+          acquire-timeout: 5000ms
+</code></pre>
+<p><strong>2. Memory tuning</strong>: Gateway buffers request/response bodies for filters. Large payloads require higher heap. Set <code>-Xmx512m</code> and monitor GC pressure.</p>
+<p><strong>3. Redis connection pool</strong>: Rate limiter makes Redis calls on every request. Tune Lettuce pool (<code>max-active: 20</code>) for high throughput.</p>
+<p><strong>4. Health checks</strong>: Use <code>/actuator/health</code> for load balancer probes. Set readiness (routes configured + Redis connected) separate from liveness (process alive).</p>
+<p><strong>5. Horizontal scaling</strong>: Gateway is stateless (sessions are in Redis). Scale to N replicas behind a load balancer without sticky sessions.</p>
+<p><strong>6. Circuit breakers on all routes</strong>: Prevent a slow downstream service from cascading and blocking all gateway threads.</p>
+<p><strong>7. Observability</strong>: Export Micrometer metrics to Prometheus. Key metrics: <code>gateway.requests</code> (by route, status), <code>gateway.requests.latency</code>, Redis rate limiter latency.</p>
+<p><strong>8. Graceful shutdown</strong>: Configure <code>server.shutdown=graceful</code> and <code>spring.lifecycle.timeout-per-shutdown-phase=30s</code> to drain in-flight requests before shutdown.</p>
+
+</main>
+</body>
+</html>

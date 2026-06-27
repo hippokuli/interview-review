@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Microservices Architecture — Interview Questions — Interview Questions</title>
+<style>
+:root{--bg:#ffffff;--surface:#f6f8fa;--border:#d0d7de;--text:#1f2328;--muted:#656d76;--link:#0969da;--code-bg:#f6f8fa;--pre-bg:#161b22;--pre-text:#e6edf3;--accent:#0969da;--nav-bg:#24292f;--nav-text:#f0f6fc}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);line-height:1.6}
+nav{background:var(--nav-bg);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav a{color:var(--nav-text);text-decoration:none;font-size:.85rem;opacity:.85;transition:opacity .15s}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .brand{font-weight:600;font-size:.95rem;opacity:1;margin-right:8px;white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+h1,h2,h3,h4{color:var(--text);line-height:1.3;margin-top:1.5em;margin-bottom:.5em;font-weight:600}
+h1{font-size:2rem;border-bottom:1px solid var(--border);padding-bottom:.3em}
+h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.25em}
+h3{font-size:1.25rem}h4{font-size:1rem}
+p{margin-bottom:1em}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:.875em;background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:.15em .4em}
+pre{background:var(--pre-bg);color:var(--pre-text);border-radius:8px;padding:20px;overflow-x:auto;margin:1.25em 0;font-size:.875rem;line-height:1.5}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+blockquote{border-left:4px solid var(--accent);padding:8px 16px;margin:1em 0;background:var(--surface);border-radius:0 6px 6px 0;color:var(--muted)}
+ul,ol{padding-left:1.75em;margin-bottom:1em}
+li{margin-bottom:.25em}
+table{width:100%;border-collapse:collapse;margin:1.25em 0;font-size:.9rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:8px 14px;text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fafbfc}
+hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+/* Badge styling for junior/senior labels */
+code.junior,code.senior{border-radius:12px;padding:.1em .6em;font-size:.75em;font-weight:600;vertical-align:middle}
+</style>
+</head>
+<body>
+<nav>
+  <span class="brand">&#127891; Interview Prep</span>
+  <a href="index.html">Home</a>
+  <a href="01-apache-kafka.html">Kafka</a>
+  <a href="02-redis.html">Redis</a>
+  <a href="03-spring-boot.html">Spring Boot</a>
+  <a href="04-spring-cloud-gateway.html">SCG</a>
+  <a href="05-java-21.html">Java 21</a>
+  <a href="06-microservices-architecture.html">Microservices</a>
+  <a href="07-postgresql.html">PostgreSQL</a>
+  <a href="08-docker-and-docker-compose.html">Docker</a>
+  <a href="09-testing.html">Testing</a>
+  <a href="10-jwt-and-security.html">JWT & Security</a>
+</nav>
+<main>
+<h1>Microservices Architecture — Interview Questions</h1>
+<blockquote>
+<p>Stack context: This system is a six-service ecommerce platform (api-gateway, user-service, product-service, order-service, payment-service, notification-service) using event-driven architecture with Apache Kafka. Key patterns implemented: transactional outbox, saga (choreography), DLT (dead-letter topic), API gateway, session-based auth, circuit breaker, rate limiting, and distributed tracing.</p>
+</blockquote>
+<hr>
+<h2>Q1 — What is microservices architecture and what problems does it solve? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Microservices is an architectural style where an application is decomposed into small, independently deployable services, each focused on a specific business capability.</p>
+<p><strong>Problems it solves</strong>:</p>
+<ul>
+<li><strong>Scaling</strong>: Scale individual services under load (scale payment-service independently of notification-service).</li>
+<li><strong>Independent deployment</strong>: Deploy order-service without redeploying payment-service.</li>
+<li><strong>Technology flexibility</strong>: Use the right tool per service (Redis for sessions, PostgreSQL for orders).</li>
+<li><strong>Team autonomy</strong>: Different teams own different services with clear API contracts.</li>
+<li><strong>Fault isolation</strong>: A failure in notification-service doesn&#39;t crash order-service.</li>
+</ul>
+<p><strong>Trade-offs introduced</strong>:</p>
+<ul>
+<li>Distributed systems complexity (network failures, partial failures).</li>
+<li>Data consistency challenges (no distributed ACID transactions).</li>
+<li>Operational overhead (6 services + 4 DBs + 3 infra components).</li>
+<li>Observability complexity (distributed tracing, log aggregation).</li>
+</ul>
+<hr>
+<h2>Q2 — What is the Transactional Outbox Pattern and why is it needed? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The Transactional Outbox Pattern solves the &quot;dual write&quot; problem: how to atomically update a database AND publish an event to Kafka.</p>
+<p><strong>The problem</strong>: A network failure after DB commit but before Kafka publish leaves the system inconsistent — order saved but no event sent, payment never processed.</p>
+<p><strong>The solution</strong>:</p>
+<ol>
+<li>Write the business entity (order) AND an outbox event record to the <strong>same database</strong> in <strong>one transaction</strong>.</li>
+<li>A separate poller reads unprocessed outbox events and publishes them to Kafka.</li>
+<li>On successful Kafka publish, mark the outbox event as processed.</li>
+</ol>
+<pre><code>DB Transaction:
+  INSERT INTO orders (id, ...) VALUES (...)
+  INSERT INTO outbox_events (id, event_type, payload, status) VALUES (...)
+  
+  -- Committed atomically. If Kafka is down, the outbox has the event.
+
+OutboxPoller (scheduled):
+  SELECT * FROM outbox_events WHERE status = &#39;PENDING&#39;
+  FOR EACH event:
+    kafkaTemplate.send(event.topic, event.payload)
+    UPDATE outbox_events SET status = &#39;PUBLISHED&#39; WHERE id = event.id
+</code></pre>
+<p><strong>This system</strong>: <code>order-service</code> implements the outbox pattern. The <code>OrderCreatedEvent</code> is written to the outbox table within the same transaction that creates the <code>Order</code> entity, ensuring at-least-once delivery to Kafka.</p>
+<hr>
+<h2>Q3 — What is the Saga Pattern and when is it used? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The Saga Pattern manages long-running business transactions that span multiple services without a distributed transaction (2PC). Each service executes a local transaction and publishes an event. If a step fails, compensating transactions undo previous steps.</p>
+<p><strong>Two implementations</strong>:</p>
+<p><strong>Choreography</strong> (event-driven, this system):</p>
+<ul>
+<li>Each service listens for events and triggers the next step.</li>
+<li>No central coordinator.</li>
+<li>Simple but harder to track the saga flow.</li>
+</ul>
+<pre><code>order-service: ORDER_CREATED event →
+payment-service: processes payment → PAYMENT_PROCESSED event →
+order-service: updates order to CONFIRMED →
+notification-service: sends confirmation email
+</code></pre>
+<p><strong>Orchestration</strong> (centralized):</p>
+<ul>
+<li>A Saga Orchestrator calls each service step by step.</li>
+<li>Clear visibility of saga state.</li>
+<li>Central point of failure.</li>
+</ul>
+<p><strong>Compensation</strong>: If payment fails:</p>
+<pre><code>payment-service: PAYMENT_FAILED event →
+order-service: updates order to FAILED (compensation) →
+product-service: releases reserved stock (compensation) →
+notification-service: sends failure notification
+</code></pre>
+<hr>
+<h2>Q4 — What is a Dead Letter Topic (DLT) and how is it used? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+A Dead Letter Topic (DLT) is a Kafka topic where messages that cannot be processed after all retry attempts are sent. It prevents poison messages from blocking normal message processing.</p>
+<p><strong>Flow</strong>:</p>
+<pre><code>order.created → consumer processes → fails
+                → retry 1 (100ms wait) → fails
+                → retry 2 (200ms wait) → fails
+                → retry 3 (400ms wait) → fails (4th attempt total)
+                → send to order.created.DLT
+</code></pre>
+<p><strong>Spring Kafka <code>@RetryableTopic</code></strong>:</p>
+<pre><code class="language-java">@RetryableTopic(
+    attempts = &quot;4&quot;,
+    backoff = @Backoff(delay = 100, multiplier = 2.0),
+    dltTopicSuffix = &quot;.DLT&quot;
+)
+@KafkaListener(topics = &quot;order.created&quot;)
+public void processOrder(OrderCreatedEvent event) {
+    // On 4th failure, message goes to order.created.DLT
+}
+</code></pre>
+<p><strong>DLT monitoring</strong>: Operators monitor the DLT. A non-empty DLT triggers an alert. Messages are analyzed, root cause fixed, and messages replayed manually or via an automated dead letter processor.</p>
+<p><strong>This system</strong>: <code>order.created.DLT</code> collects failed order events for manual review and replay.</p>
+<hr>
+<h2>Q5 — What is the API Gateway Pattern and what responsibilities does it have? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+An API Gateway is a single entry point for all client requests. It handles cross-cutting concerns that would otherwise be duplicated across all services.</p>
+<p><strong>Responsibilities</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Without Gateway</th>
+<th>With Gateway</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Authentication</td>
+<td>Each service validates JWT</td>
+<td>Gateway validates once, injects headers</td>
+</tr>
+<tr>
+<td>Rate limiting</td>
+<td>Each service implements it</td>
+<td>Gateway enforces per-user limits</td>
+</tr>
+<tr>
+<td>Routing</td>
+<td>Client knows all service URLs</td>
+<td>Client talks only to gateway</td>
+</tr>
+<tr>
+<td>SSL termination</td>
+<td>Each service needs certificate</td>
+<td>Gateway handles SSL</td>
+</tr>
+<tr>
+<td>CORS</td>
+<td>Each service configures CORS</td>
+<td>Gateway handles CORS</td>
+</tr>
+<tr>
+<td>Request tracing</td>
+<td>Each service adds trace ID</td>
+<td>Gateway injects correlation ID</td>
+</tr>
+</tbody></table>
+<p><strong>This system (api-gateway on port 8080)</strong>:</p>
+<ul>
+<li>Validates JWT session from Redis (or Caffeine fallback).</li>
+<li>Injects <code>X-User-Id</code>, <code>X-User-Email</code>, <code>X-User-Role</code> headers.</li>
+<li>Applies token-bucket rate limiting per user.</li>
+<li>Routes to user-service (8081), product-service (8082), order-service (8083).</li>
+</ul>
+<hr>
+<h2>Q6 — What is eventual consistency and how do you handle it in microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Eventual consistency means that after a series of updates, all replicas/services will eventually reach the same state — but there&#39;s no guarantee of immediate consistency.</p>
+<p><strong>In this system</strong>:
+After order placement:</p>
+<ol>
+<li><code>order-service</code> creates order with status PENDING.</li>
+<li><code>payment-service</code> processes payment (may take 100ms-10s).</li>
+<li><code>order-service</code> updates order to CONFIRMED.</li>
+</ol>
+<p>Between steps 1 and 3, a user reading their order status sees PENDING. This is eventual consistency.</p>
+<p><strong>Handling strategies</strong>:</p>
+<ul>
+<li><strong>Read-your-writes</strong>: User reads from the same service instance that wrote (sticky sessions, Redis caching the latest state).</li>
+<li><strong>Versioning/ETags</strong>: Return order version; client can detect stale data.</li>
+<li><strong>Polling</strong>: Client polls until status changes.</li>
+<li><strong>WebSocket/SSE</strong>: Push status updates to client in real time.</li>
+<li><strong>Idempotency</strong>: Allow safe retries — clients can retry without side effects.</li>
+</ul>
+<p><strong>CAP theorem</strong>: In distributed systems, you can have only 2 of: Consistency, Availability, Partition Tolerance. Microservices typically choose Availability + Partition Tolerance (AP), accepting eventual consistency.</p>
+<hr>
+<h2>Q7 — What is idempotency and how do you implement it? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+An operation is idempotent if calling it multiple times with the same input produces the same result as calling it once. Essential for safe retries in event-driven systems.</p>
+<p><strong>Why needed</strong>: Kafka guarantees at-least-once delivery. The same <code>OrderCreatedEvent</code> may be delivered multiple times. Payment should only be processed once.</p>
+<p><strong>Implementation strategies</strong>:</p>
+<p><strong>1. Idempotency key in DB (most reliable)</strong>:</p>
+<pre><code class="language-java">@Entity
+public class ProcessedEvent {
+    @Id
+    private String eventId;     // Kafka message key or UUID in event
+    private Instant processedAt;
+}
+
+@Transactional
+public void processPayment(PaymentRequest request) {
+    if (processedEventRepo.existsById(request.getEventId())) {
+        return;  // duplicate — skip
+    }
+    processedEventRepo.save(new ProcessedEvent(request.getEventId()));
+    // ... process payment
+}
+</code></pre>
+<p><strong>2. Unique constraint in DB</strong>:</p>
+<pre><code class="language-sql">CREATE UNIQUE INDEX idx_payment_order ON payments(order_id);
+-- Second attempt to insert payment for same order_id throws exception → rollback → safe
+</code></pre>
+<p><strong>3. Redis idempotency</strong> (shorter TTL, distributed):</p>
+<pre><code class="language-java">Boolean firstTime = redisTemplate.opsForValue()
+    .setIfAbsent(&quot;processed:&quot; + eventId, &quot;1&quot;, Duration.ofHours(24));
+if (Boolean.FALSE.equals(firstTime)) return; // already processed
+</code></pre>
+<hr>
+<h2>Q8 — What is the Circuit Breaker Pattern and how does it prevent cascading failures? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Circuit Breaker prevents a system from repeatedly calling a failing service, allowing it time to recover.</p>
+<p><strong>States</strong>:</p>
+<pre><code>CLOSED → OPEN (after N failures or X% failure rate)
+        → HALF_OPEN (after wait duration) → probes with limited requests
+        → CLOSED (if probe succeeds) or OPEN (if probe fails)
+</code></pre>
+<p><strong>Resilience4j in Spring Boot</strong>:</p>
+<pre><code class="language-java">@CircuitBreaker(name = &quot;payment-service&quot;, fallbackMethod = &quot;paymentFallback&quot;)
+public PaymentResult processPayment(PaymentRequest request) {
+    return paymentClient.process(request);
+}
+
+public PaymentResult paymentFallback(PaymentRequest request, Exception e) {
+    log.warn(&quot;Circuit open for payment-service: {}&quot;, e.getMessage());
+    return PaymentResult.pending(&quot;PAYMENT_SERVICE_UNAVAILABLE&quot;);
+}
+</code></pre>
+<pre><code class="language-yaml">resilience4j.circuitbreaker.instances.payment-service:
+  slidingWindowSize: 10
+  failureRateThreshold: 50        # open when 50% of 10 requests fail
+  waitDurationInOpenState: 10s
+  permittedNumberOfCallsInHalfOpenState: 3
+</code></pre>
+<p><strong>Cascading failure scenario</strong>: Without circuit breaker — payment-service is slow → order-service holds threads waiting → order-service becomes slow → gateway threads exhausted → entire system down. With circuit breaker — open immediately, return fallback, system remains responsive.</p>
+<hr>
+<h2>Q9 — How does service-to-service authentication work in a microservices system? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+When service A calls service B, service B needs to verify the call is legitimate and identify the calling service.</p>
+<p><strong>Strategy 1: Trust gateway-injected headers</strong> (this system):</p>
+<ul>
+<li>Gateway validates user JWT and injects <code>X-User-Id</code>, <code>X-User-Email</code>, <code>X-User-Role</code>.</li>
+<li>Downstream services trust these headers and do NOT re-validate JWT.</li>
+<li>Services are not exposed publicly — only through the gateway.</li>
+<li>Risk: If a service is accidentally exposed directly, it has no auth.</li>
+</ul>
+<p><strong>Strategy 2: Service-to-service JWT (mutual auth)</strong>:</p>
+<ul>
+<li>Each service has its own service account JWT (signed with internal key).</li>
+<li>Service A includes its JWT in <code>Authorization: Bearer &lt;service-jwt&gt;</code> when calling Service B.</li>
+<li>Service B validates the service JWT independently.</li>
+</ul>
+<p><strong>Strategy 3: mTLS (mutual TLS)</strong>:</p>
+<ul>
+<li>Each service has a client certificate.</li>
+<li>Services verify each other&#39;s certificates during TLS handshake.</li>
+<li>Used in service meshes (Istio, Linkerd).</li>
+</ul>
+<p><strong>Strategy 4: API keys</strong>:</p>
+<ul>
+<li>Each service has a pre-shared API key for inter-service calls.</li>
+<li>Simpler but less secure (static secret rotation is manual).</li>
+</ul>
+<p><strong>Best practice</strong>: Trust gateway-injected headers for user context (as this system does), plus mTLS or service JWTs for service identity verification.</p>
+<hr>
+<h2>Q10 — What is service discovery and how does it work? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Service discovery allows services to find each other dynamically without hardcoded IP addresses, which change frequently in containerized environments.</p>
+<p><strong>Two types</strong>:</p>
+<p><strong>Client-side discovery</strong> (Spring Cloud + Eureka):</p>
+<ul>
+<li>Services register with Eureka server on startup.</li>
+<li>Service A queries Eureka to get instances of Service B, then calls one directly.</li>
+<li><code>lb://order-service</code> in gateway config triggers client-side load balancing.</li>
+</ul>
+<p><strong>Server-side discovery</strong> (Kubernetes / NGINX / AWS ELB):</p>
+<ul>
+<li>Service A calls a fixed hostname/URL.</li>
+<li>Infrastructure (K8s DNS, load balancer) resolves to a healthy instance.</li>
+<li>No service discovery library needed in the application.</li>
+</ul>
+<pre><code class="language-yaml"># Spring Cloud Eureka registration
+eureka:
+  client:
+    service-url.defaultZone: http://eureka-server:8761/eureka
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+</code></pre>
+<p><strong>This system</strong>: Uses static URIs (<code>http://order-service:8083</code>) because Docker Compose DNS resolves service names. In Kubernetes, <code>http://order-service.default.svc.cluster.local:8083</code> or just <code>http://order-service:8083</code> works via K8s DNS.</p>
+<hr>
+<h2>Q11 — What is Bounded Context and how does it apply to microservice design? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Bounded Context (from Domain-Driven Design) defines the explicit boundary within which a specific domain model applies. Each microservice should ideally correspond to one bounded context.</p>
+<p><strong>Product in multiple contexts</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>What &quot;Product&quot; means</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>product-service</td>
+<td>Catalog item</td>
+<td>name, description, price, images, category</td>
+</tr>
+<tr>
+<td>order-service</td>
+<td>Ordered item (snapshot)</td>
+<td>productId, name, price (at time of order), quantity</td>
+</tr>
+<tr>
+<td>inventory-service</td>
+<td>Stock unit</td>
+<td>productId, warehouseId, quantity, location</td>
+</tr>
+</tbody></table>
+<p>Each service has its own <code>Product</code> model. The order-service&#39;s <code>OrderItem</code> snapshot the product price at order time — it does NOT depend on the live product price in product-service.</p>
+<p><strong>Why separate</strong>: If order-service called product-service for every order lookup, it would create tight coupling, network dependency, and cascade failures.</p>
+<p><strong>Anti-pattern</strong>: A single shared <code>Product</code> class imported by all services. This creates a monolith disguised as microservices.</p>
+<hr>
+<h2>Q12 — What is CQRS and when is it used? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+CQRS (Command Query Responsibility Segregation) separates write (command) and read (query) operations into different models and potentially different data stores.</p>
+<p><strong>Structure</strong>:</p>
+<ul>
+<li><strong>Command side</strong>: Accepts writes (create order, update payment). Optimized for consistency, business rules, transactional writes. Uses the main relational DB.</li>
+<li><strong>Query side</strong>: Optimized for complex reads. Uses a denormalized read model (Redis, Elasticsearch, read replica, materialized view).</li>
+</ul>
+<pre><code class="language-java">// Command (write)
+public class CreateOrderCommand {
+    UUID productId;
+    int quantity;
+    UUID customerId;
+}
+
+// Query model (read, denormalized)
+public record OrderSummaryView(
+    UUID orderId, String customerEmail, String productName,
+    BigDecimal total, OrderStatus status, Instant createdAt) {}
+</code></pre>
+<p><strong>Event Sourcing + CQRS</strong>: Commands create events stored in an event log. Read models are projections built by replaying events.</p>
+<p><strong>When to use CQRS</strong>: High read/write ratio disparity, complex query requirements, multiple read models needed, event sourcing. Overkill for simple CRUD services.</p>
+<p><strong>This system</strong>: order-service uses a simple JPA model. CQRS would be valuable if complex order dashboards or reporting are added.</p>
+<hr>
+<h2>Q13 — What is the Strangler Fig Pattern for migrating a monolith to microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Strangler Fig Pattern gradually extracts functionality from a monolith into microservices, without a risky big-bang rewrite.</p>
+<p><strong>Strategy</strong>:</p>
+<ol>
+<li>Place a gateway/proxy in front of the monolith.</li>
+<li>Extract one bounded context (e.g., product catalog) into a new microservice.</li>
+<li>Route <code>/products/**</code> requests to the new microservice; all other traffic still goes to the monolith.</li>
+<li>Migrate data from the monolith DB to the new service&#39;s DB.</li>
+<li>Repeat for each bounded context until the monolith is replaced.</li>
+</ol>
+<pre><code>Phase 1: All traffic → Monolith
+Phase 2: /products → ProductService; rest → Monolith
+Phase 3: /products, /orders → Services; rest → Monolith (shrinking)
+Phase N: Monolith retired
+</code></pre>
+<p><strong>Challenges</strong>:</p>
+<ul>
+<li>Data sharing: Extract data without breaking the monolith&#39;s DB queries.</li>
+<li>Transactions: The monolith and new service share data during transition.</li>
+<li>Rollback: Keep the old code path available as a fallback.</li>
+</ul>
+<hr>
+<h2>Q14 — How do you handle distributed tracing across microservices? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Distributed tracing tracks a single request as it flows through multiple services, allowing you to see the full execution path and latency breakdown.</p>
+<p><strong>Core concepts</strong>:</p>
+<ul>
+<li><strong>Trace</strong>: The complete journey of a request across services.</li>
+<li><strong>Span</strong>: A single operation within a service (DB query, HTTP call).</li>
+<li><strong>TraceId</strong>: Unique ID shared across all spans in a trace.</li>
+<li><strong>SpanId</strong>: Unique ID for each individual span.</li>
+</ul>
+<p><strong>This system (Micrometer Tracing + Zipkin)</strong>:</p>
+<pre><code class="language-yaml">management:
+  tracing:
+    sampling:
+      probability: 1.0    # trace 100% of requests (use 0.1 in production)
+  zipkin:
+    tracing:
+      endpoint: http://zipkin:9411/api/v2/spans
+</code></pre>
+<p>Spring Boot 3.x auto-configures trace context propagation via <code>B3</code> headers. When gateway calls order-service, it adds <code>X-B3-TraceId</code>, <code>X-B3-SpanId</code>, <code>X-B3-ParentSpanId</code> headers automatically.</p>
+<p><strong>Zipkin UI</strong>: Shows waterfall view of spans — identify which service added latency. <code>http://localhost:9411</code></p>
+<hr>
+<h2>Q15 — What is health check and readiness/liveness probes in microservices? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+<strong>Liveness probe</strong>: Is the service running? If it fails, the container is restarted.
+<strong>Readiness probe</strong>: Is the service ready to accept traffic? If it fails, the service is removed from the load balancer but not restarted.</p>
+<pre><code class="language-yaml"># Kubernetes probes
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 5
+</code></pre>
+<p><strong>Spring Boot Actuator</strong>:</p>
+<pre><code class="language-yaml">management:
+  health:
+    livenessstate.enabled: true
+    readinessstate.enabled: true
+  endpoint.health.probes.enabled: true
+</code></pre>
+<p><strong>Custom health indicator</strong> (Redis connectivity):</p>
+<pre><code class="language-java">@Component
+public class RedisHealthIndicator implements HealthIndicator {
+    @Override
+    public Health health() {
+        try {
+            redisTemplate.opsForValue().get(&quot;health-check&quot;);
+            return Health.up().withDetail(&quot;redis&quot;, &quot;connected&quot;).build();
+        } catch (Exception e) {
+            return Health.down().withDetail(&quot;redis&quot;, e.getMessage()).build();
+        }
+    }
+}
+</code></pre>
+<hr>
+<h2>Q16 — What is the Sidecar Pattern in microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Sidecar Pattern deploys a helper process alongside the main service container, sharing the same lifecycle, network, and resources. The sidecar handles cross-cutting concerns without modifying the main application.</p>
+<p><strong>Common sidecars</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Sidecar</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Envoy / Istio proxy</strong></td>
+<td>mTLS, load balancing, circuit breaking, retries</td>
+</tr>
+<tr>
+<td><strong>Log shipper</strong> (Fluentd/Filebeat)</td>
+<td>Collect and forward logs to centralized logging</td>
+</tr>
+<tr>
+<td><strong>Metrics agent</strong> (Prometheus exporter)</td>
+<td>Expose application metrics</td>
+</tr>
+<tr>
+<td><strong>Config reloader</strong></td>
+<td>Hot-reload config without restart</td>
+</tr>
+<tr>
+<td><strong>Secret manager</strong></td>
+<td>Inject secrets from Vault/AWS SM</td>
+</tr>
+</tbody></table>
+<p><strong>In Kubernetes (Service Mesh)</strong>:</p>
+<pre><code class="language-yaml">containers:
+  - name: order-service
+    image: order-service:latest
+  - name: envoy-proxy         # sidecar
+    image: envoy:latest
+    # Intercepts all network traffic, handles mTLS, retries, etc.
+</code></pre>
+<p><strong>Benefit</strong>: Order-service code has zero security/observability code. The sidecar handles it. Upgrade security posture without redeploying services.</p>
+<hr>
+<h2>Q17 — What is an anti-corruption layer (ACL) and when do you need one? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+An Anti-Corruption Layer (ACL) is a translation layer between two bounded contexts with different domain models. It prevents the concepts of one context from polluting another.</p>
+<p><strong>Scenario</strong>: <code>order-service</code> needs product information from <code>product-service</code>, but their models differ.</p>
+<pre><code class="language-java">// product-service model
+record CatalogProduct(UUID productId, String productName, Money listPrice,
+                       String categoryCode, List&lt;String&gt; imageUrls) {}
+
+// order-service needs
+record OrderLineProduct(UUID id, String name, BigDecimal price) {}
+
+// Anti-corruption layer: translates between contexts
+@Service
+public class ProductAcl {
+    private final ProductServiceClient client;
+
+    public OrderLineProduct getForOrder(UUID productId) {
+        CatalogProduct catalog = client.getProduct(productId);
+        return new OrderLineProduct(
+            catalog.productId(),
+            catalog.productName(),
+            catalog.listPrice().amount()  // extract scalar from Money value object
+        );
+    }
+}
+</code></pre>
+<p><strong>When needed</strong>:</p>
+<ul>
+<li>Integrating with legacy systems with a different model.</li>
+<li>Calling an external API whose model differs from yours.</li>
+<li>Preventing domain model pollution from a poorly designed upstream service.</li>
+</ul>
+<hr>
+<h2>Q18 — How do you handle database migrations in microservices? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Each microservice owns its own database. Schema changes are managed with a migration tool (Flyway or Liquibase) that runs on service startup.</p>
+<p><strong>Flyway</strong> (used in this system):</p>
+<pre><code>src/main/resources/db/migration/
+  V1__create_orders_table.sql
+  V2__add_order_status_index.sql
+  V3__add_outbox_events_table.sql
+</code></pre>
+<pre><code class="language-yaml">spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+</code></pre>
+<p><strong>Zero-downtime migration patterns</strong> (blue-green deployments):</p>
+<ol>
+<li><strong>Expand</strong>: Add new column as nullable (old and new service version can run together).</li>
+<li><strong>Migrate</strong>: Backfill the column in a background job.</li>
+<li><strong>Contract</strong>: Remove the old column after all instances use the new version.</li>
+</ol>
+<p><strong>Never</strong>: Rename a column in one migration — it breaks existing running instances. Always expand-migrate-contract.</p>
+<p><strong>This system</strong>: Flyway runs on application startup. For distributed systems, use <code>flyway.out-of-order=false</code> and ensure only one instance runs migrations (use locking or init containers in K8s).</p>
+<hr>
+<h2>Q19 — What is the Bulkhead Pattern and how does it prevent resource exhaustion? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The Bulkhead Pattern isolates resources (thread pools, connection pools) per integration point, preventing one slow downstream from exhausting all resources.</p>
+<p><strong>Without bulkhead</strong>: payment-service is slow → order-service spawns threads waiting for payment → thread pool exhausted → order-service cannot process any requests (including unrelated ones).</p>
+<p><strong>With bulkhead</strong>: Separate thread pool per downstream service.</p>
+<pre><code class="language-java">@Bulkhead(name = &quot;payment-service&quot;, fallbackMethod = &quot;paymentFallback&quot;)
+@CircuitBreaker(name = &quot;payment-service&quot;)
+public PaymentResult processPayment(PaymentRequest req) {
+    return paymentClient.process(req);
+}
+</code></pre>
+<pre><code class="language-yaml">resilience4j.bulkhead.instances.payment-service:
+  maxConcurrentCalls: 20        # max 20 concurrent payment calls
+  maxWaitDuration: 500ms        # wait 500ms for a slot before rejecting
+</code></pre>
+<p><strong>Thread pool bulkhead</strong> (Resilience4j <code>@ThreadPoolBulkhead</code>):</p>
+<pre><code class="language-yaml">resilience4j.thread-pool-bulkhead.instances.payment-service:
+  maxThreadPoolSize: 10
+  coreThreadPoolSize: 5
+  queueCapacity: 5
+</code></pre>
+<p><strong>Note with virtual threads</strong>: Virtual threads eliminate the thread exhaustion problem — each blocking call gets its own virtual thread. Bulkheads still prevent overloading the downstream service.</p>
+<hr>
+<h2>Q20 — How do you implement distributed locking in microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Distributed locks coordinate access to shared resources across multiple service instances.</p>
+<p><strong>Redis-based lock (Redlock algorithm)</strong>:</p>
+<pre><code class="language-java">// Acquire lock (SET NX EX)
+Boolean acquired = redisTemplate.opsForValue()
+    .setIfAbsent(&quot;lock:order:&quot; + orderId, &quot;locked&quot;, Duration.ofSeconds(10));
+
+if (!Boolean.TRUE.equals(acquired)) {
+    throw new ConcurrencyException(&quot;Order &quot; + orderId + &quot; is already being processed&quot;);
+}
+
+try {
+    // Critical section — only one instance executes this
+    processOrderPayment(orderId);
+} finally {
+    // Release lock (use Lua script to ensure atomicity)
+    redisTemplate.delete(&quot;lock:order:&quot; + orderId);
+}
+</code></pre>
+<p><strong>Atomic release with Lua</strong> (prevents releasing another instance&#39;s lock):</p>
+<pre><code class="language-java">String luaScript = &quot;&quot;&quot;
+    if redis.call(&quot;get&quot;, KEYS[1]) == ARGV[1] then
+        return redis.call(&quot;del&quot;, KEYS[1])
+    else
+        return 0
+    end
+    &quot;&quot;&quot;;
+redisTemplate.execute(new DefaultRedisScript&lt;&gt;(luaScript, Long.class),
+    List.of(&quot;lock:order:&quot; + orderId), lockValue);
+</code></pre>
+<p><strong>Database-based lock</strong>:</p>
+<pre><code class="language-java">// PostgreSQL advisory lock
+jdbcTemplate.execute(&quot;SELECT pg_advisory_lock(&quot; + orderId.hashCode() + &quot;)&quot;);
+try { ... }
+finally { jdbcTemplate.execute(&quot;SELECT pg_advisory_unlock(&quot; + orderId.hashCode() + &quot;)&quot;); }
+</code></pre>
+<hr>
+<h2>Q21 — What is consumer-driven contract testing? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Consumer-Driven Contract (CDC) testing verifies that a service&#39;s API matches what its consumers expect, without requiring both services to run simultaneously.</p>
+<p><strong>How it works</strong>:</p>
+<ol>
+<li><strong>Consumer</strong> writes a contract (pact file) defining what it expects from the provider API.</li>
+<li><strong>Provider</strong> runs the contract in its tests to verify it satisfies all consumer expectations.</li>
+<li>Contracts are stored in a shared repository (Pact Broker or Maven repo).</li>
+</ol>
+<p><strong>Spring Cloud Contract</strong> (used in this system via <code>common</code> module):</p>
+<pre><code class="language-groovy">// contract defined by order-service (consumer)
+Contract.make {
+    request {
+        method &#39;GET&#39;
+        url &#39;/products/123e4567-e89b-12d3-a456-426614174000&#39;
+    }
+    response {
+        status 200
+        body([id: $(anyUuid()), name: $(anyNonBlankString()), price: $(anyPositiveInt())])
+        headers { contentType applicationJson() }
+    }
+}
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Tests service integration without running all services.</li>
+<li>Contract violations are caught in CI before deployment.</li>
+<li>Documentation as code — contracts serve as API specs.</li>
+</ul>
+<p><strong>This system</strong>: <code>common</code> module contains stubs generated from contracts, used in integration tests with WireMock.</p>
+<hr>
+<h2>Q22 — What is graceful shutdown in microservices and how is it implemented? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Graceful shutdown ensures a service completes in-flight requests before stopping, preventing data loss or client errors.</p>
+<p><strong>Spring Boot graceful shutdown</strong>:</p>
+<pre><code class="language-yaml">server:
+  shutdown: graceful
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s  # wait up to 30s for in-flight requests
+</code></pre>
+<p><strong>How it works</strong>:</p>
+<ol>
+<li>Kubernetes (or Docker) sends <code>SIGTERM</code> to the process.</li>
+<li>Spring stops accepting new requests (readiness probe fails → removed from LB).</li>
+<li>Spring waits for in-flight requests to complete (up to 30s).</li>
+<li>Spring closes DB connections, Kafka producers (flushes in-flight messages).</li>
+<li>Process exits with code 0.</li>
+</ol>
+<p><strong>Kafka producer flush</strong> (critical for outbox poller):</p>
+<pre><code class="language-java">@PreDestroy
+public void shutdown() {
+    log.info(&quot;Shutting down outbox poller...&quot;);
+    running = false;
+    kafkaTemplate.flush();  // ensure all buffered messages are sent
+}
+</code></pre>
+<p><strong>This system</strong>: All services configure graceful shutdown. The outbox poller has <code>@PreDestroy</code> to stop polling and flush Kafka before JVM exits.</p>
+<hr>
+<h2>Q23 — How does the Rate Limiting pattern work in microservices? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+Rate limiting controls the number of requests a client can make in a time window, protecting services from overload and abuse.</p>
+<p><strong>Algorithms</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Algorithm</th>
+<th>Description</th>
+<th>Burst handling</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Token bucket</strong></td>
+<td>Bucket with N tokens; each request consumes one; bucket refills at rate R</td>
+<td>Allows burst up to bucket size</td>
+</tr>
+<tr>
+<td><strong>Fixed window</strong></td>
+<td>Count requests per fixed time window (e.g., 100/min)</td>
+<td>Burst at window boundary</td>
+</tr>
+<tr>
+<td><strong>Sliding window log</strong></td>
+<td>Track timestamps of recent requests</td>
+<td>Smooth, but memory-heavy</td>
+</tr>
+<tr>
+<td><strong>Leaky bucket</strong></td>
+<td>Requests queue and are processed at fixed rate</td>
+<td>No burst — smooths traffic</td>
+</tr>
+</tbody></table>
+<p><strong>This system (Token Bucket)</strong>:</p>
+<ul>
+<li><code>redis-rate-limiter.replenishRate=10</code> → 10 tokens added per second.</li>
+<li><code>redis-rate-limiter.burstCapacity=20</code> → burst of up to 20 simultaneous requests.</li>
+<li>Rate limit key = <code>X-User-Id</code> → per-user limit.</li>
+<li>Stored in Redis → shared across all gateway instances.</li>
+</ul>
+<p><strong>HTTP 429 Too Many Requests</strong> with <code>Retry-After</code> header tells clients how long to wait.</p>
+<hr>
+<h2>Q24 — What is the Inbox/Outbox Pattern and how does it differ from just using Kafka? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+The <strong>Outbox Pattern</strong> (write side) ensures events are reliably published from the producer side.
+The <strong>Inbox Pattern</strong> (read side) ensures events are idempotently processed on the consumer side.</p>
+<p><strong>Combined (full reliability)</strong>:</p>
+<pre><code>Producer (order-service):
+  DB Transaction:
+    INSERT INTO orders(...)         -- business record
+    INSERT INTO outbox(event_id, topic, payload, processed=false)  -- event record
+  
+  Poller: publish outbox events → mark processed
+
+Consumer (payment-service):
+  Receive Kafka message
+  DB Transaction:
+    IF NOT EXISTS (SELECT 1 FROM inbox WHERE event_id = ?)
+      INSERT INTO inbox(event_id, processed_at)  -- idempotency record
+      INSERT INTO payments(...)                   -- business record
+</code></pre>
+<p><strong>Without Outbox</strong>: Producer can fail between DB commit and Kafka publish → event lost.
+<strong>Without Inbox</strong>: Consumer can process the same event twice → duplicate payment.
+<strong>With both</strong>: Exactly-once business semantics achieved with at-least-once Kafka delivery.</p>
+<p><strong>This system</strong>: Outbox pattern is implemented in order-service. Inbox pattern (explicit idempotency table) would be implemented in payment-service for production robustness.</p>
+<hr>
+<h2>Q25 — How do you handle versioning of Kafka event schemas? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Event schema versioning is critical for evolving events without breaking consumers.</p>
+<p><strong>Avro + Schema Registry (this system)</strong>:</p>
+<ul>
+<li>Avro schemas are registered in Confluent Schema Registry.</li>
+<li>Producers and consumers exchange schema IDs, not the full schema on every message.</li>
+<li>Schema Registry enforces compatibility rules.</li>
+</ul>
+<p><strong>Compatibility types</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Meaning</th>
+<th>Allows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BACKWARD</code></td>
+<td>New consumer can read old messages</td>
+<td>Add optional fields</td>
+</tr>
+<tr>
+<td><code>FORWARD</code></td>
+<td>Old consumer can read new messages</td>
+<td>Remove optional fields</td>
+</tr>
+<tr>
+<td><code>FULL</code></td>
+<td>Both BACKWARD and FORWARD</td>
+<td>Only add/remove optional fields</td>
+</tr>
+<tr>
+<td><code>NONE</code></td>
+<td>No compatibility check</td>
+<td>Any change</td>
+</tr>
+</tbody></table>
+<p><strong>Schema evolution rules</strong> (BACKWARD compat):</p>
+<ul>
+<li>✅ Add new field with default: <code>{&quot;name&quot;: &quot;discount&quot;, &quot;type&quot;: &quot;double&quot;, &quot;default&quot;: 0.0}</code></li>
+<li>❌ Remove required field</li>
+<li>❌ Rename a field</li>
+<li>❌ Change field type (int → string)</li>
+</ul>
+<p><strong>Alternative (versioned topics)</strong>: Create new topic <code>order.created.v2</code> for breaking changes. Run consumers for both <code>v1</code> and <code>v2</code> during migration.</p>
+<hr>
+<h2>Q26 — What is a service mesh and how does it differ from API gateway? <code>senior</code></h2>
+<p><strong>Answer:</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>API Gateway</th>
+<th>Service Mesh</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Location</td>
+<td>Edge (north-south traffic)</td>
+<td>Internal (east-west traffic)</td>
+</tr>
+<tr>
+<td>Manages</td>
+<td>External client → services</td>
+<td>Service → service</td>
+</tr>
+<tr>
+<td>Features</td>
+<td>Routing, auth, rate limiting, SSL termination</td>
+<td>mTLS, observability, retries, circuit breaking</td>
+</tr>
+<tr>
+<td>Implementation</td>
+<td>Application layer (Spring Cloud Gateway, NGINX)</td>
+<td>Infrastructure layer (Istio, Linkerd sidecar proxies)</td>
+</tr>
+<tr>
+<td>Requires code changes</td>
+<td>Some</td>
+<td>None (transparent proxy)</td>
+</tr>
+</tbody></table>
+<p><strong>Service mesh sidecars</strong> intercept all network traffic between services:</p>
+<pre><code>order-service → [Envoy sidecar] → [network] → [Envoy sidecar] → payment-service
+</code></pre>
+<p>Envoy handles retries, circuit breakers, mTLS, and tracing — without any code changes in order-service or payment-service.</p>
+<p><strong>This system</strong>: No service mesh currently. All cross-cutting concerns are in application code (Spring Resilience4j, Micrometer). A service mesh (Istio) would replace much of this code in a Kubernetes deployment.</p>
+<hr>
+<h2>Q27 — How do you implement feature flags in microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Feature flags (feature toggles) allow enabling/disabling features without deploying new code, enabling canary releases, A/B testing, and safe rollbacks.</p>
+<p><strong>Implementation options</strong>:</p>
+<p><strong>1. Configuration-based (simple)</strong>:</p>
+<pre><code class="language-yaml">features:
+  new-payment-flow: true
+  loyalty-points: false
+</code></pre>
+<pre><code class="language-java">@Value(&quot;${features.new-payment-flow}&quot;)
+private boolean newPaymentFlowEnabled;
+
+if (newPaymentFlowEnabled) {
+    return newPaymentService.process(request);
+}
+return legacyPaymentService.process(request);
+</code></pre>
+<p><strong>2. Redis-based (dynamic, no restart)</strong>:</p>
+<pre><code class="language-java">Boolean enabled = redisTemplate.opsForValue().get(&quot;feature:new-payment-flow&quot;);
+</code></pre>
+<p><strong>3. External flag service</strong> (LaunchDarkly, Unleash):</p>
+<ul>
+<li>Supports targeting (enable for 10% of users, specific user IDs).</li>
+<li>Audit trail of flag changes.</li>
+<li>Real-time updates without service restart.</li>
+</ul>
+<p><strong>Canary with feature flags</strong>: Enable new checkout flow for 1% of users. Monitor error rates. Increase to 10%, 50%, 100%. Instant rollback if issues arise.</p>
+<hr>
+<h2>Q28 — What is the Retry Pattern and when should you not retry? <code>junior</code></h2>
+<p><strong>Answer:</strong>
+The Retry Pattern automatically re-executes a failed operation with the assumption that transient failures (network blip, momentary service overload) will resolve.</p>
+<p><strong>Spring Retry</strong>:</p>
+<pre><code class="language-java">@Retryable(
+    retryFor = {HttpServerErrorException.class, ResourceAccessException.class},
+    maxAttempts = 3,
+    backoff = @Backoff(delay = 500, multiplier = 2, maxDelay = 5000)
+)
+public ProductDto getProduct(UUID id) {
+    return productClient.get(id);
+}
+</code></pre>
+<p><strong>Exponential backoff with jitter</strong> (avoid retry storms):</p>
+<pre><code>Attempt 1: wait 500ms
+Attempt 2: wait 1000ms ± random(0-200ms)  
+Attempt 3: wait 2000ms ± random(0-400ms)
+</code></pre>
+<p><strong>Do NOT retry</strong>:</p>
+<ul>
+<li><strong>Non-idempotent operations</strong>: POST /payments — retrying creates duplicate payments.</li>
+<li><strong>Business errors</strong> (400 Bad Request): The request is invalid; retrying will always fail.</li>
+<li><strong>Authentication errors</strong> (401/403): Retrying without fixing credentials is useless.</li>
+<li><strong>Client errors</strong>: Retry only server errors (500, 502, 503, 504) and timeouts.</li>
+</ul>
+<p><strong>This system</strong>: <code>@RetryableTopic</code> in Kafka consumers retries failed message processing. HTTP calls between services use circuit breaker + retry only on idempotent operations.</p>
+<hr>
+<h2>Q29 — How do you design for observability in microservices? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Observability = ability to understand internal state from external outputs. Three pillars:</p>
+<p><strong>1. Metrics</strong> (Micrometer + Prometheus + Grafana):</p>
+<pre><code class="language-java">// Custom business metric
+Counter orderCounter = Counter.builder(&quot;orders.created&quot;)
+    .tag(&quot;status&quot;, &quot;success&quot;)
+    .register(meterRegistry);
+orderCounter.increment();
+
+// Histogram for latency
+Timer.Sample timer = Timer.start(meterRegistry);
+processOrder(request);
+timer.stop(Timer.builder(&quot;order.processing.time&quot;).register(meterRegistry));
+</code></pre>
+<p><strong>2. Logs</strong> (structured JSON, correlated by traceId):</p>
+<pre><code class="language-json">{&quot;timestamp&quot;:&quot;2026-05-31T14:30:00Z&quot;,&quot;level&quot;:&quot;INFO&quot;,&quot;service&quot;:&quot;order-service&quot;,
+ &quot;traceId&quot;:&quot;abc123&quot;,&quot;spanId&quot;:&quot;def456&quot;,&quot;orderId&quot;:&quot;uuid&quot;,&quot;message&quot;:&quot;Order created&quot;}
+</code></pre>
+<p><strong>3. Traces</strong> (Zipkin/Jaeger — this system uses Zipkin):</p>
+<ul>
+<li>Waterfall view of spans across services.</li>
+<li>Identify P99 latency bottlenecks.</li>
+<li>Trace IDs link logs and traces.</li>
+</ul>
+<p><strong>Alerting</strong>:</p>
+<ul>
+<li>Error rate &gt; 1% for 5 minutes.</li>
+<li>P99 latency &gt; 2 seconds.</li>
+<li>DLT topic has messages (Kafka consumer failures).</li>
+<li>Redis connection failures.</li>
+<li>JVM heap &gt; 80%.</li>
+</ul>
+<hr>
+<h2>Q30 — What are anti-patterns in microservices to avoid? <code>senior</code></h2>
+<p><strong>Answer:</strong>
+Common microservices anti-patterns and their solutions:</p>
+<p><strong>1. Distributed Monolith</strong>: Services are deployed separately but are tightly coupled (shared DB, synchronous chains). Every change requires coordinating multiple services. Fix: Define proper bounded contexts, use events for loose coupling.</p>
+<p><strong>2. Chatty services</strong>: Service A makes 10 synchronous calls to Service B per request. Fix: Batch APIs, events, or API composition at the gateway.</p>
+<p><strong>3. Shared database</strong>: Multiple services read/write the same DB table. Fix: Each service owns its data; others request via API or events.</p>
+<p><strong>4. Too many services</strong>: CRUD microservices (UserMicroservice with 3 endpoints). Overhead exceeds benefit. Fix: Keep services at bounded-context granularity, not function granularity.</p>
+<p><strong>5. Missing idempotency</strong>: Retries cause duplicate orders/payments. Fix: Idempotency keys in every state-changing operation.</p>
+<p><strong>6. Synchronous event notification</strong>: Using REST calls instead of events for async workflows. Fix: Use Kafka events for order→payment→notification flow.</p>
+<p><strong>7. Ignoring eventual consistency</strong>: UI shows stale data without feedback. Fix: Optimistic UI updates, polling, SSE.</p>
+<p><strong>8. Logging without correlation</strong>: Impossible to trace a request across services. Fix: Correlation IDs, structured logging, Zipkin.</p>
+
+</main>
+</body>
+</html>
